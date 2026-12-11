@@ -1,7 +1,7 @@
 ---
+// Title-screen home page: spinning 3D panorama behind a big title and a menu.
 import Base from '../layouts/Base.astro';
 import VoxelNight from '../components/VoxelNight.astro';
-import PixelIcon from '../components/PixelIcon.astro';
 import site from '../data/site.json';
 import { url } from '../lib/url';
 import { loadTree } from '../lib/advancements';
@@ -9,30 +9,60 @@ import { loadTree } from '../lib/advancements';
 const { nodes } = loadTree();
 const unlocked = nodes.filter((n) => !n.locked).length;
 ---
-<Base>
-  <section class="hero">
-    <div class="hero-art"><VoxelNight /></div>
-    <div class="hero-card pixel-box">
-      <h1>{site.name}</h1>
+<Base bare fullBleed>
+  <section class="title-screen">
+    <VoxelNight />
+    <div class="center">
+      <h1 class="logo" data-text={site.name}>{site.name}</h1>
       <p class="bio">{site.bio}</p>
-      <div class="actions">
-        <a class="btn btn-gold" href={url('/advancements/')}><PixelIcon name="trophy" size={20} /> Advancements</a>
-        <a class="btn" href={url('/resume/')}><PixelIcon name="scroll" size={20} /> Resume</a>
-      </div>
-      <p class="progress pixel">{unlocked} / {nodes.length} advancements unlocked</p>
-      <div class="bar" role="presentation"><span style={`width:${(unlocked / nodes.length) * 100}%`}></span></div>
+      <nav class="menu" aria-label="Main">
+        <a class="mbtn" href={url('/advancements/')}>Advancements</a>
+        <a class="mbtn" href={url('/resume/')}>Resume</a>
+        <div class="row">
+          <a class="mbtn" href={url('/resume.pdf')} download>Resume PDF</a>
+          <a class="mbtn" href={site.github}>GitHub</a>
+        </div>
+      </nav>
     </div>
+    <p class="corner left pixel">{unlocked}/{nodes.length} advancements unlocked</p>
+    <p class="corner right pixel"><a href={`mailto:${site.email}`}>Contact</a> · © {new Date().getFullYear()} {site.name}</p>
   </section>
 </Base>
 
 <style>
-  .hero { position: relative; min-height: calc(100vh - 150px); display: grid; place-items: end start; padding: 3rem max(1rem, 6vw); overflow: hidden; }
-  .hero-art { position: absolute; inset: 0; }
-  .hero-card { position: relative; max-width: 500px; width: 100%; padding: 2rem; text-align: left; background: rgba(14, 14, 20, 0.78); backdrop-filter: blur(2px); }
-  h1 { font-size: clamp(2rem, 6vw, 3rem); margin: 0 0 0.5rem; color: var(--gold); text-shadow: 4px 4px 0 #000, 0 0 24px rgba(255, 170, 70, 0.45); }
-  .bio { font-size: 1.15rem; margin: 0 0 1.5rem; color: var(--text); }
-  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-  .progress { margin: 1.75rem 0 0.5rem; font-size: 0.95rem; color: var(--muted); }
-  .bar { height: 16px; border: 4px solid var(--ink); background: #2a2733; }
-  .bar span { display: block; height: 100%; background: var(--green); box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.25); }
+  .title-screen { position: relative; height: 100vh; min-height: 560px; overflow: hidden; display: grid; place-items: center; }
+  .center { position: relative; z-index: 1; width: min(640px, 92vw); text-align: center; margin-top: -4vh; }
+
+  /* Big blocky title: light stone face with a stacked dark extrusion. */
+  .logo {
+    margin: 0; font-size: clamp(2.8rem, 9vw, 5.5rem); line-height: 1; letter-spacing: 0.04em; text-transform: uppercase;
+    color: #d9d9de;
+    text-shadow:
+      0 2px 0 #9b9ba3, 0 4px 0 #6d6d76, 0 6px 0 #4b4b53, 0 8px 0 #2e2e34,
+      4px 10px 0 #000, 0 14px 24px rgba(0, 0, 0, 0.7);
+  }
+  .bio { margin: 1.6rem auto 2.2rem; max-width: 34ch; font-family: var(--font-pixel); font-size: 1.15rem; color: #fff; text-shadow: 2px 2px 0 #000; }
+
+  .menu { display: grid; gap: 10px; width: min(400px, 100%); margin: 0 auto; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  /* Stone menu buttons */
+  .mbtn {
+    display: block; padding: 0.7rem 1rem; text-decoration: none; text-align: center;
+    font-family: var(--font-pixel); font-size: 1.15rem; color: #f0f0f0; text-shadow: 2px 2px 0 #3a3a3a;
+    background: linear-gradient(rgba(60, 60, 66, 0.35), rgba(60, 60, 66, 0.35)), var(--tex-stone-light) 0 0 / 48px 48px, #6e6e73;
+    border: 3px solid #000;
+    box-shadow: inset 3px 3px 0 #a9a9ae, inset -3px -3px 0 #45454a;
+  }
+  .mbtn:hover, .mbtn:focus-visible {
+    color: #fff6a0; background: linear-gradient(rgba(90, 100, 170, 0.45), rgba(90, 100, 170, 0.45)), var(--tex-stone-light) 0 0 / 48px 48px;
+    box-shadow: inset 3px 3px 0 #b8bce0, inset -3px -3px 0 #4a4d66;
+    outline: 3px solid #fff; outline-offset: -3px;
+  }
+  .mbtn:active { box-shadow: inset 3px 3px 0 #45454a, inset -3px -3px 0 #a9a9ae; }
+
+  .corner { position: absolute; bottom: 0.75rem; margin: 0; z-index: 1; color: #e6e6e6; text-shadow: 2px 2px 0 #000; font-size: 0.95rem; }
+  .corner a { color: inherit; }
+  .corner.right { font-family: var(--font-body); }
+  .left { left: 1rem; }
+  .right { right: 1rem; }
 </style>

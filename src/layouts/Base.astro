@@ -5,11 +5,12 @@ import '../styles/global.css';
 import PixelIcon from '../components/PixelIcon.astro';
 import site from '../data/site.json';
 import { url } from '../lib/url';
-import { darkBricks, darkStone, toDataUri } from '../lib/textures';
-const texCss = `:root{--tex-bricks:${toDataUri(darkBricks())};--tex-stone:${toDataUri(darkStone())}}`;
+import { darkBricks, darkStone, stone, toDataUri } from '../lib/textures';
+const texCss = `:root{--tex-bricks:${toDataUri(darkBricks())};--tex-stone:${toDataUri(darkStone())};--tex-stone-light:${toDataUri(stone())}}`;
 
-interface Props { title?: string; description?: string; fullBleed?: boolean }
-const { title, description = site.bio, fullBleed = false } = Astro.props;
+interface Props { title?: string; description?: string; fullBleed?: boolean; bare?: boolean }
+// bare: no header/footer (used by the title-screen home page)
+const { title, description = site.bio, fullBleed = false, bare = false } = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : site.name;
 
 const path = Astro.url.pathname.replace(/\/$/, '');
@@ -32,6 +33,7 @@ const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
   </head>
   <body>
     <a class="visually-hidden" href="#main">Skip to content</a>
+    {!bare && (
     <header class="site-header">
       <div class="inner">
         <a class="brand" href={url('/')}>
@@ -46,9 +48,11 @@ const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
         </a>
       </div>
     </header>
+    )}
     <main id="main" class={fullBleed ? 'full' : ''}>
       <slot />
     </main>
+    {!bare && (
     <footer class="site-footer">
       <div class="inner">
         <span>© {new Date().getFullYear()} {site.name}</span>
@@ -59,5 +63,6 @@ const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
         </span>
       </div>
     </footer>
+    )}
   </body>
 </html>

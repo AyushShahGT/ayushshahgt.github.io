@@ -2,7 +2,7 @@
 
 A static personal website built with [Astro](https://astro.build), with a hand-drawn pixel-art look. All art is drawn in CSS or small SVGs in this repo. It has three pages:
 
-- **Home** (`/`): your name, a one-line bio and a pixel landscape.
+- **Home** (`/`): a game-style title screen with your name, bio and menu buttons over a slowly spinning 3D voxel world at night (three.js, `src/lib/voxel-scene.ts`). All block textures are generated in `src/lib/textures.ts`.
 - **Advancements** (`/advancements/`): a branching tree of milestones. Drag to pan and scroll to zoom on desktop. On phones it turns into a vertical list. Click any square for details.
 - **Resume** (`/resume/`): a plain, readable resume. A PDF download is linked in the header and footer of every page.
 

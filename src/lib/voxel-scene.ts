@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as T from './textures';
 
-const N = 56;          // world is N x N columns
+const N = 88;          // world is N x N columns
 const WATER = 5;       // water surface height
 
 function rng(seed: number) {
@@ -65,7 +65,7 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
 
   const scene = new THREE.Scene();
   const FOG = 0x141a33;
-  scene.fog = new THREE.Fog(FOG, 30, 75);
+  scene.fog = new THREE.Fog(FOG, 14, 44);
 
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
 
@@ -75,8 +75,11 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     // lower the middle a little so a pond forms near the centre
     const dx = (x - N / 2) / N, dz = (z - N / 2 - 6) / N;
-    const bowl = Math.exp(-(dx * dx + dz * dz) * 40) * 4;
-    H.push(Math.max(1, Math.round(4 + noise(x, z) * 9 - bowl)));
+    const bowl = Math.exp(-(dx * dx + dz * dz) * 90) * 4;
+    // the land rises into hills towards the edges, so the world's edge stays hidden
+    const d = Math.hypot(x - N / 2, z - N / 2);
+    const rim = Math.max(0, d - 18) * 0.45;
+    H.push(Math.max(1, Math.round(4 + noise(x, z) * 9 - bowl + rim)));
   }
   const h = (x: number, z: number) => (x < 0 || z < 0 || x >= N || z >= N ? -99 : H[z * N + x]);
 
@@ -101,11 +104,11 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   // ---------- Trees ----------
   const r = rng(99);
   const trees: [number, number][] = [];
-  for (let tries = 0; tries < 400 && trees.length < 22; tries++) {
+  for (let tries = 0; tries < 2000 && trees.length < 70; tries++) {
     const x = 3 + Math.floor(r() * (N - 6)), z = 3 + Math.floor(r() * (N - 6));
     if (h(x, z) <= WATER + 1) continue;
     if (Math.abs(x - N / 2) + Math.abs(z - N / 2) < 7) continue;
-    if (trees.some(([tx, tz]) => Math.abs(tx - x) + Math.abs(tz - z) < 6)) continue;
+    if (trees.some(([tx, tz]) => Math.abs(tx - x) + Math.abs(tz - z) < 5)) continue;
     trees.push([x, z]);
     const base = h(x, z) + 1, tall = 4 + Math.floor(r() * 2);
     for (let y = base; y < base + tall; y++) { blocks.log.push([x, y, z]); solid.add(key(x, y, z)); }
@@ -150,10 +153,10 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   const glowM = new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
   const torches: { light: THREE.PointLight; glow: THREE.Sprite; phase: number }[] = [];
   const spots: [number, number][] = [];
-  for (let tries = 0; tries < 600 && spots.length < 14; tries++) {
-    const x = 8 + Math.floor(r() * (N - 16)), z = 8 + Math.floor(r() * (N - 16));
+  for (let tries = 0; tries < 2000 && spots.length < 16; tries++) {
+    const x = N / 2 - 18 + Math.floor(r() * 36), z = N / 2 - 18 + Math.floor(r() * 36);
     if (h(x, z) <= WATER || solid.has(key(x, h(x, z) + 1, z))) continue;
-    if (spots.some(([sx, sz]) => Math.abs(sx - x) + Math.abs(sz - z) < 7)) continue;
+    if (spots.some(([sx, sz]) => Math.abs(sx - x) + Math.abs(sz - z) < 6)) continue;
     spots.push([x, z]);
   }
   for (const [x, z] of spots) {
@@ -205,16 +208,20 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   new ResizeObserver(resize).observe(canvas);
   resize();
 
-  const moonDir = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const moonDir = new THREE.Vector3(-0.6, 0.32, -0.75).normalize();
+  const look = new THREE.Vector3();
+  // camera floats a few blocks above the highest ground near the centre
+  let around = 0;
+  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) around = Math.max(around, h(N / 2 + dx, N / 2 + dz));
+  const camY = Math.max(around, WATER) + 3.5;
   let running = true;
   const t0 = performance.now();
   const frame = (now: number) => {
     const t = opts.reducedMotion ? 8 : (now - t0) / 1000;
-    const a = 0.6 + t * 0.035;
-    camera.position.set(Math.cos(a) * 33, 18 + Math.sin(t * 0.25) * 0.6, Math.sin(a) * 33);
-    camera.lookAt(0, 8, 0);
-    // keep the moon up and to the right of the view
-    moonDir.set(-Math.cos(a), 0, -Math.sin(a)).applyAxisAngle(UP, -0.55).setY(0.12).normalize();
+    const a = 0.6 + t * 0.045;
+    camera.position.set(0, camY, 0);
+    look.set(Math.cos(a) * 10, camY - 1.6, Math.sin(a) * 10);
+    camera.lookAt(look);
     moon.position.copy(camera.position).addScaledVector(moonDir, 150);
     moon.quaternion.copy(camera.quaternion);
     for (const tr of torches) {
