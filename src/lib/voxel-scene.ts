@@ -2,6 +2,7 @@
 // textures from ./textures. Used as the home page backdrop.
 import * as THREE from 'three';
 import * as T from './textures';
+import { buildForge } from './forge';
 
 const N = 88;          // world is N x N columns
 const WATER = 5;       // water surface height
@@ -83,8 +84,18 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   }
   const h = (x: number, z: number) => (x < 0 || z < 0 || x >= N || z >= N ? -99 : H[z * N + x]);
 
+  // ---------- Forge site: a flat brick yard 9 blocks out from the camera ----------
+  const FX = N / 2 + 11, FZ = N / 2;
+  let sum = 0;
+  for (let dz = -5; dz <= 5; dz++) for (let dx = -6; dx <= 6; dx++) sum += h(FX + dx, FZ + dz);
+  const HF = Math.max(WATER + 1, Math.round(sum / 143) + 1);
+  for (let dz = -5; dz <= 5; dz++) for (let dx = -6; dx <= 6; dx++) H[(FZ + dz) * N + FX + dx] = HF;
+  const inYard = (x: number, z: number) => Math.abs(x - FX) <= 4 && Math.abs(z - FZ) <= 4;
+  const isLava = (x: number, z: number) => x >= FX + 1 && x <= FX + 3 && z >= FZ + 2 && z <= FZ + 3;
+  const nearForge = (x: number, z: number) => Math.abs(x - FX) <= 8 && Math.abs(z - FZ) <= 8;
+
   type P = [number, number, number];
-  const blocks: Record<string, P[]> = { grass: [], dirt: [], stone: [], sand: [], water: [], log: [], leaves: [] };
+  const blocks: Record<string, P[]> = { grass: [], dirt: [], stone: [], sand: [], water: [], log: [], leaves: [], bricks: [], lava: [] };
   const solid = new Set<string>();
   const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
 
@@ -94,12 +105,19 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
     const bottom = Math.max(0, Math.min(top - 1, minN < -50 ? top - 3 : minN + 1));
     for (let y = bottom; y <= top; y++) {
       const nearWater = top <= WATER;
-      const type = y === top ? (nearWater ? 'sand' : 'grass') : y >= top - 2 ? (nearWater ? 'sand' : 'dirt') : 'stone';
+      let type = y === top ? (nearWater ? 'sand' : 'grass') : y >= top - 2 ? (nearWater ? 'sand' : 'dirt') : 'stone';
+      if (y === top && inYard(x, z)) type = isLava(x, z) ? 'lava' : 'bricks';
       blocks[type].push([x, y, z]);
       solid.add(key(x, y, z));
     }
     for (let y = top + 1; y <= WATER; y++) blocks.water.push([x, y, z]);
   }
+
+  // Furnace (2x2x2 bricks) with a chimney, at the back-left of the yard.
+  for (let y = HF + 1; y <= HF + 2; y++) for (let z = FZ - 3; z <= FZ - 2; z++) for (let x = FX + 3; x <= FX + 4; x++) {
+    blocks.bricks.push([x, y, z]); solid.add(key(x, y, z));
+  }
+  for (let y = HF + 3; y <= HF + 6; y++) { blocks.bricks.push([FX + 4, y, FZ - 3]); solid.add(key(FX + 4, y, FZ - 3)); }
 
   // ---------- Trees ----------
   const r = rng(99);
@@ -107,7 +125,7 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   for (let tries = 0; tries < 2000 && trees.length < 70; tries++) {
     const x = 3 + Math.floor(r() * (N - 6)), z = 3 + Math.floor(r() * (N - 6));
     if (h(x, z) <= WATER + 1) continue;
-    if (Math.abs(x - N / 2) + Math.abs(z - N / 2) < 7) continue;
+    if (Math.abs(x - N / 2) + Math.abs(z - N / 2) < 7 || nearForge(x, z)) continue;
     if (trees.some(([tx, tz]) => Math.abs(tx - x) + Math.abs(tz - z) < 5)) continue;
     trees.push([x, z]);
     const base = h(x, z) + 1, tall = 4 + Math.floor(r() * 2);
@@ -126,6 +144,8 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   const box = new THREE.BoxGeometry(1, 1, 1);
   const lam = (t: T.Tex, extra: Partial<THREE.MeshLambertMaterialParameters> = {}) =>
     new THREE.MeshLambertMaterial({ map: canvasTex(t), ...extra });
+  const lavaTex = canvasTex(T.lava());
+  lavaTex.wrapS = lavaTex.wrapT = THREE.RepeatWrapping;
   const gSide = lam(T.grassSide()), gTop = lam(T.grassTop()), dirtM = lam(T.dirt());
   const logS = lam(T.logSide()), logT = lam(T.logTop());
   const mats: Record<string, THREE.Material | THREE.Material[]> = {
@@ -136,12 +156,15 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
     log: [logS, logS, logT, logT, logS, logS],
     leaves: lam(T.leaves(), { alphaTest: 0.5, side: THREE.DoubleSide }),
     water: new THREE.MeshLambertMaterial({ color: 0x2a4fa8, transparent: true, opacity: 0.72, emissive: 0x0a1a40 }),
+    bricks: lam(T.forgeBricks()),
+    lava: new THREE.MeshBasicMaterial({ map: lavaTex }),
   };
   const off = new THREE.Vector3(-N / 2, 0, -N / 2);
   const m4 = new THREE.Matrix4();
   for (const [type, list] of Object.entries(blocks)) {
     if (!list.length) continue;
-    const geo = type === 'water' ? new THREE.BoxGeometry(1, 0.9, 1).translate(0, -0.05, 0) : box;
+    const geo = type === 'water' ? new THREE.BoxGeometry(1, 0.9, 1).translate(0, -0.05, 0)
+      : type === 'lava' ? new THREE.BoxGeometry(1, 0.8, 1).translate(0, -0.1, 0) : box;
     const mesh = new THREE.InstancedMesh(geo, mats[type], list.length);
     list.forEach(([x, y, z], i) => mesh.setMatrixAt(i, m4.makeTranslation(x + off.x, y, z + off.z)));
     scene.add(mesh);
@@ -155,7 +178,7 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   const spots: [number, number][] = [];
   for (let tries = 0; tries < 2000 && spots.length < 16; tries++) {
     const x = N / 2 - 18 + Math.floor(r() * 36), z = N / 2 - 18 + Math.floor(r() * 36);
-    if (h(x, z) <= WATER || solid.has(key(x, h(x, z) + 1, z))) continue;
+    if (h(x, z) <= WATER || nearForge(x, z) || solid.has(key(x, h(x, z) + 1, z))) continue;
     if (spots.some(([sx, sz]) => Math.abs(sx - x) + Math.abs(sz - z) < 6)) continue;
     spots.push([x, z]);
   }
@@ -174,6 +197,14 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
     scene.add(g);
     torches.push({ light, glow, phase: r() * 100 });
   }
+
+  // ---------- Forge: furnace mouth, blacksmith, anvil, sparks, smoke ----------
+  const forge = buildForge(scene, {
+    origin: new THREE.Vector3(FX + off.x, HF + 0.5, FZ + off.z),
+    furnaceMouth: new THREE.Vector3(FX + 2.5 + off.x - 0.02, HF + 1, FZ - 2.5 + off.z),
+    chimneyTop: new THREE.Vector3(FX + 4 + off.x, HF + 6.6, FZ - 3 + off.z),
+    lavaCenter: new THREE.Vector3(FX + 2 + off.x, HF + 0.5, FZ + 2.5 + off.z),
+  });
 
   // ---------- Sky ----------
   scene.add(new THREE.HemisphereLight(0x5a6cb0, 0x14141f, 1.25));
@@ -213,14 +244,18 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   // camera floats a few blocks above the highest ground near the centre
   let around = 0;
   for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) around = Math.max(around, h(N / 2 + dx, N / 2 + dz));
-  const camY = Math.max(around, WATER) + 3.5;
+  const camY = Math.max(around, WATER, HF) + 2.5;
   let running = true;
   const t0 = performance.now();
+  let lastT = 0;
   const frame = (now: number) => {
     const t = opts.reducedMotion ? 8 : (now - t0) / 1000;
-    const a = 0.6 + t * 0.045;
+    const a = -0.35 + t * 0.045;
+    const dt = Math.min(0.05, t - lastT); lastT = t;
+    lavaTex.offset.set(t * 0.01, t * 0.035);
+    forge.update(t, dt);
     camera.position.set(0, camY, 0);
-    look.set(Math.cos(a) * 10, camY - 1.6, Math.sin(a) * 10);
+    look.set(Math.cos(a) * 10, camY - 1.1, Math.sin(a) * 10);
     camera.lookAt(look);
     moon.position.copy(camera.position).addScaledVector(moonDir, 150);
     moon.quaternion.copy(camera.quaternion);

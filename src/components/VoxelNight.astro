@@ -22,7 +22,7 @@
   .voxel-wrap { position: absolute; inset: 0; background: linear-gradient(#04050d 0%, #0b0f24 55%, #141a33 100%); }
   /* slightly blurred and oversized so the soft edges stay off screen */
   canvas { position: absolute; inset: -12px; width: calc(100% + 24px); height: calc(100% + 24px); display: block; filter: blur(2.5px) saturate(1.1); }
-  .vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.75) 100%); }
+  .vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 45%), radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.75) 100%); }
   .voxel-wrap { overflow: hidden; }
   @media (prefers-reduced-motion: reduce) { canvas { filter: blur(2.5px); } }
 </style>

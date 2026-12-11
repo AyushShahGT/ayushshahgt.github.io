@@ -115,6 +115,25 @@ export const darkBricks = () => {
   });
 };
 
+/** Lighter stone bricks used for the forge in the 3D scene. */
+export const forgeBricks = () => {
+  const f = tones(26, ['#45454f', '#4d4d58', '#565661']);
+  return make(26, (x, y) => {
+    const row = Math.floor(y / 4);
+    const bx = (x + (row % 2) * 4) % 8;
+    if (y % 4 === 3 || bx === 7) return '#26262d';
+    if (y % 4 === 0 || bx === 0) return '#62626e';
+    return f(x, y);
+  });
+};
+
+/** Glowing lava, scrolled slowly in the 3D scene. */
+export const lava = () => {
+  const f = tones(27, ['#c2410c', '#ea580c', '#f59e0b'], 0.4, 0.6);
+  const hot = smoothNoise(28, 2);
+  return make(27, (x, y) => (hot(x, y) > 0.8 ? '#fbbf24' : f(x, y)));
+};
+
 /** Rough dark stone for header/footer bars. */
 export const darkStone = () => {
   const f = tones(23, ['#1b1b21', '#1f1f26', '#24242c']);

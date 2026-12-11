@@ -1,5 +1,6 @@
 ---
 // Title-screen home page: spinning 3D panorama behind a big title and a menu.
+import '@fontsource/rubik/800.css';
 import Base from '../layouts/Base.astro';
 import VoxelNight from '../components/VoxelNight.astro';
 import site from '../data/site.json';
@@ -30,20 +31,19 @@ const unlocked = nodes.filter((n) => !n.locked).length;
 </Base>
 
 <style>
-  .title-screen { position: relative; height: 100vh; min-height: 560px; overflow: hidden; display: grid; place-items: center; }
-  .center { position: relative; z-index: 1; width: min(640px, 92vw); text-align: center; margin-top: -4vh; }
+  .title-screen { position: relative; height: 100vh; min-height: 560px; overflow: hidden; display: grid; place-items: center start; padding-left: max(1.5rem, 7vw); }
+  .center { position: relative; z-index: 1; width: min(520px, 90vw); text-align: left; margin-top: -4vh; }
 
   /* Big blocky title: light stone face with a stacked dark extrusion. */
   .logo {
-    margin: 0; font-size: clamp(2.8rem, 9vw, 5.5rem); line-height: 1; letter-spacing: 0.04em; text-transform: uppercase;
-    color: #d9d9de;
-    text-shadow:
-      0 2px 0 #9b9ba3, 0 4px 0 #6d6d76, 0 6px 0 #4b4b53, 0 8px 0 #2e2e34,
-      4px 10px 0 #000, 0 14px 24px rgba(0, 0, 0, 0.7);
+    margin: 0; font-family: 'Rubik', system-ui, sans-serif; font-weight: 800;
+    font-size: clamp(2.8rem, 8.5vw, 5.2rem); line-height: 1; letter-spacing: 0.01em;
+    color: #ecebef;
+    text-shadow: 0 3px 0 #9d9ca6, 0 6px 0 #5b5a63, 3px 9px 0 #111, 0 14px 28px rgba(0, 0, 0, 0.75);
   }
-  .bio { margin: 1.6rem auto 2.2rem; max-width: 34ch; font-family: var(--font-pixel); font-size: 1.15rem; color: #fff; text-shadow: 2px 2px 0 #000; }
+  .bio { margin: 1.6rem 0 2.2rem; max-width: 34ch; font-family: var(--font-pixel); font-size: 1.15rem; color: #fff; text-shadow: 2px 2px 0 #000; }
 
-  .menu { display: grid; gap: 10px; width: min(400px, 100%); margin: 0 auto; }
+  .menu { display: grid; gap: 10px; width: min(400px, 100%); }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   /* Stone menu buttons */
   .mbtn {
