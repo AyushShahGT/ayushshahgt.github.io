@@ -19,52 +19,83 @@ function make(seed: number, fn: (x: number, y: number, r: () => number) => strin
   return { size, px };
 }
 
-const pick = (r: () => number, pal: string[], weights?: number[]) => {
-  if (!weights) return pal[Math.floor(r() * pal.length)];
-  let v = r() * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < pal.length; i++) { v -= weights[i]; if (v <= 0) return pal[i]; }
-  return pal[pal.length - 1];
+
+// Tileable smooth noise on a 16x16 grid, so colour changes come in soft
+// patches instead of single-pixel speckle (a cleaner, modern look).
+function smoothNoise(seed: number, cell = 4) {
+  const r = rng(seed);
+  const g = 16 / cell;
+  const grid = Array.from({ length: g * g }, () => r());
+  const at = (x: number, y: number) => grid[((y + g) % g) * g + ((x + g) % g)];
+  const sm = (t: number) => t * t * (3 - 2 * t);
+  return (x: number, y: number) => {
+    const fx = x / cell, fy = y / cell, xi = Math.floor(fx), yi = Math.floor(fy);
+    const tx = sm(fx - xi), ty = sm(fy - yi);
+    const a = at(xi, yi), b = at(xi + 1, yi), c = at(xi, yi + 1), d = at(xi + 1, yi + 1);
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+  };
+}
+
+/** Three-tone texture: mostly `base`, with soft lighter and darker patches. */
+function tones(seed: number, [dark, base, light]: [string, string, string], lo = 0.36, hi = 0.64) {
+  const n1 = smoothNoise(seed, 4), n2 = smoothNoise(seed + 1, 2);
+  return (x: number, y: number) => {
+    const v = 0.75 * n1(x, y) + 0.25 * n2(x, y);
+    return v < lo ? dark : v > hi ? light : base;
+  };
+}
+
+const GRASS: [string, string, string] = ['#3f7d2e', '#4a8c35', '#56993d'];
+const DIRT: [string, string, string] = ['#5f4029', '#6d4b30', '#7a5738'];
+
+export const grassTop = () => {
+  const f = tones(11, GRASS);
+  return make(11, (x, y) => f(x, y));
 };
 
-const GRASS = ['#3d7a2b', '#468a32', '#509638', '#36702a', '#5aa340'];
-const DIRT = ['#5e3f26', '#6c4a2e', '#7a5636', '#523621', '#866040'];
-const STONE = ['#6c6d72', '#77787d', '#626368', '#808186', '#5a5b60'];
-
-export const grassTop = () => make(11, (_x, _y, r) => pick(r, GRASS, [3, 4, 2, 2, 1]));
-
-export const dirt = () => make(12, (_x, _y, r) =>
-  r() < 0.04 ? '#8b8780' : pick(r, DIRT, [3, 4, 2, 2, 1]));
+export const dirt = () => {
+  const f = tones(12, DIRT);
+  return make(12, (x, y, r) => (r() < 0.025 ? '#857a6e' : f(x, y)));
+};
 
 export const grassSide = () => {
   const r = rng(13);
-  const depth = Array.from({ length: 16 }, () => 2 + Math.floor(r() * 3));
+  // a clean grass lip, 3 pixels deep with a few 1-pixel drips
+  const depth = Array.from({ length: 16 }, () => 3 + (r() < 0.3 ? 1 : 0));
+  const g = tones(14, GRASS);
   const d = dirt();
-  return make(14, (x, y, r2) => (y < depth[x] ? pick(r2, GRASS, [3, 4, 2, 2, 1]) : d.px[y * 16 + x]));
+  return make(14, (x, y) => (y < depth[x] ? g(x, y) : d.px[y * 16 + x]));
 };
 
-export const stone = () => make(15, (x, y, r) => {
-  // a few darker cracks along diagonals
-  if ((x * 7 + y * 3) % 17 === 0 && r() < 0.6) return '#4c4d52';
-  return pick(r, STONE, [3, 3, 3, 1, 1]);
-});
+export const stone = () => {
+  const f = tones(15, ['#68696e', '#76777c', '#838489']);
+  // a couple of soft darker seams
+  return make(15, (x, y) => ((x + 2 * y) % 13 === 0 && y % 5 !== 0 ? '#5f6065' : f(x, y)));
+};
 
-export const sand = () => make(16, (_x, _y, r) => pick(r, ['#c9b27a', '#d4be86', '#bfa66e', '#dac690'], [3, 3, 2, 1]));
+export const sand = () => {
+  const f = tones(16, ['#c8b07a', '#d3bc87', '#ddc893']);
+  return make(16, (x, y) => f(x, y));
+};
 
 export const logSide = () => {
   const r = rng(17);
-  const col = Array.from({ length: 16 }, () => pick(r, ['#4b3420', '#5a4029', '#3f2b1a', '#634630']));
-  return make(18, (x, _y, r2) => (r2() < 0.18 ? '#33231a' : col[x]));
+  // vertical bark with long streaks rather than per-pixel noise
+  const col = Array.from({ length: 16 }, (_, x) => (x % 4 === 1 ? '#3f2b1a' : r() < 0.5 ? '#5a4029' : '#4f3823'));
+  return make(18, (x, y, r2) => (r2() < 0.06 && x % 4 !== 1 ? '#45301e' : col[x]));
 };
 
-export const logTop = () => make(19, (x, y, r) => {
+export const logTop = () => make(19, (x, y) => {
   const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
-  if (d > 6.5) return pick(r, ['#4b3420', '#3f2b1a']);
-  const ring = Math.floor(d) % 2 === 0;
-  return ring ? (r() < 0.2 ? '#a07e4e' : '#b08d5a') : (r() < 0.2 ? '#8a6a40' : '#977548');
+  if (d > 6.5) return '#4f3823';
+  return Math.floor(d) % 3 === 0 ? '#9a7748' : '#ad8a58';
 });
 
-export const leaves = () => make(20, (_x, _y, r) =>
-  r() < 0.16 ? null : pick(r, ['#24501d', '#2d5e24', '#1e4518', '#356b2a'], [3, 3, 2, 1]));
+export const leaves = () => {
+  const f = tones(20, ['#25521e', '#2e6126', '#3a7130']);
+  const holes = smoothNoise(25, 2);
+  return make(20, (x, y) => (holes(x, y) < 0.18 ? null : f(x, y)));
+};
 
 export const moon = () => make(21, (x, y, r) => {
   if (x < 2 || y < 2 || x > 13 || y > 13) return null;
@@ -73,17 +104,22 @@ export const moon = () => make(21, (x, y, r) => {
 });
 
 /** Dark stone bricks for backgrounds: 8x4 bricks with an offset every other row. */
-export const darkBricks = () => make(22, (x, y, r) => {
+export const darkBricks = () => {
+  const f = tones(22, ['#272730', '#2c2c36', '#32323d']);
+  return make(22, (x, y, r) => {
   const row = Math.floor(y / 4);
   const bx = (x + (row % 2) * 4) % 8;
   if (y % 4 === 3 || bx === 7) return '#121217';
-  if (y % 4 === 0 || bx === 0) return r() < 0.5 ? '#3a3a46' : '#363642';
-  return pick(r, ['#2c2c36', '#292932', '#30303b', '#25252e'], [3, 3, 2, 2]);
-});
+  if (y % 4 === 0 || bx === 0) return r() < 0.8 ? '#383844' : '#34343f';
+  return f(x, y);
+  });
+};
 
 /** Rough dark stone for header/footer bars. */
-export const darkStone = () => make(23, (_x, _y, r) =>
-  pick(r, ['#1d1d24', '#212129', '#19191f', '#25252e'], [3, 3, 2, 1]));
+export const darkStone = () => {
+  const f = tones(23, ['#1b1b21', '#1f1f26', '#24242c']);
+  return make(23, (x, y) => f(x, y));
+};
 
 /** Render a texture as an SVG data URI for CSS backgrounds. */
 export function toDataUri(t: Tex): string {
