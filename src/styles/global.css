@@ -1,13 +1,14 @@
 /* ---------- Palette & tokens ---------- */
 :root {
-  --ink: #1d1b24;
-  --bg: #2a2733;
-  --bg-2: #34303f;
-  --panel: #3d3949;
-  --panel-hi: #514c60;
-  --text: #f4f1e8;
-  --muted: #c3bdd0;
-  --gold: #ffd84a;
+  --ink: #0b0b0f;
+  --bg: #15151b;
+  --bg-2: #1b1b22;
+  --panel: #26262f;
+  --panel-hi: #3a3a46;
+  --text: #f1eee6;
+  --muted: #b4b1bf;
+  --gold: #ffc94a;
+  --torch: #ff9a4a;
   --green: #6fcf57;
   --px: 4px; /* one "art pixel" */
   --font-pixel: 'Pixelify Sans', ui-monospace, monospace;
@@ -25,19 +26,17 @@ body {
   line-height: 1.6;
   color: var(--text);
   background-color: var(--bg);
-  /* Original checker texture drawn with gradients: 16px tiles, two tones. */
-  background-image:
-    linear-gradient(45deg, var(--bg-2) 25%, transparent 25%, transparent 75%, var(--bg-2) 75%),
-    linear-gradient(45deg, var(--bg-2) 25%, transparent 25%, transparent 75%, var(--bg-2) 75%);
-  background-size: 32px 32px;
-  background-position: 0 0, 16px 16px;
+  /* Dark stone bricks (generated in src/lib/textures.ts), dimmed with an overlay. */
+  background-image: linear-gradient(rgba(8, 8, 12, 0.55), rgba(8, 8, 12, 0.55)), var(--tex-bricks);
+  background-size: auto, 64px 64px;
+  image-rendering: pixelated;
 }
 main { flex: 1; width: 100%; }
 a { color: var(--gold); }
 a:hover { color: #fff3b0; }
 h1, h2, h3, .pixel { font-family: var(--font-pixel); font-weight: 600; letter-spacing: 0.02em; }
 :focus-visible { outline: var(--px) solid var(--gold); outline-offset: 2px; }
-img { max-width: 100%; height: auto; }
+img { max-width: 100%; height: auto; image-rendering: auto; }
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
@@ -64,18 +63,18 @@ img { max-width: 100%; height: auto; }
     inset var(--px) var(--px) 0 rgba(255, 255, 255, 0.2),
     inset calc(var(--px) * -1) calc(var(--px) * -1) 0 rgba(0, 0, 0, 0.4);
 }
-.btn:hover { background: #625c74; color: var(--text); }
+.btn:hover { background: #4a4a58; color: var(--text); }
 .btn:active {
   box-shadow:
     inset var(--px) var(--px) 0 rgba(0, 0, 0, 0.4),
     inset calc(var(--px) * -1) calc(var(--px) * -1) 0 rgba(255, 255, 255, 0.15);
 }
-.btn-gold { background: #c9a227; color: var(--ink); }
-.btn-gold:hover { background: #e0b92f; color: var(--ink); }
+.btn-gold { background: #c48a2a; color: #140d04; }
+.btn-gold:hover { background: #dba03a; color: #140d04; box-shadow: inset var(--px) var(--px) 0 rgba(255, 255, 255, 0.25), inset calc(var(--px) * -1) calc(var(--px) * -1) 0 rgba(0, 0, 0, 0.4), 0 0 18px rgba(255, 154, 74, 0.45); }
 
 /* ---------- Header / footer ---------- */
 .site-header {
-  background: var(--ink);
+  background: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25)), var(--tex-stone) 0 0 / 64px 64px, var(--ink);
   border-bottom: var(--px) solid #000;
 }
 .site-header .inner {
@@ -94,7 +93,7 @@ img { max-width: 100%; height: auto; }
 .site-nav a:hover, .site-nav a[aria-current='page'] { color: var(--text); border-bottom-color: var(--gold); }
 
 .site-footer {
-  background: var(--ink); color: var(--muted); font-size: 0.9rem;
+  background: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25)), var(--tex-stone) 0 0 / 64px 64px, var(--ink); color: var(--muted); font-size: 0.9rem;
   border-top: var(--px) solid #000;
 }
 .site-footer .inner {

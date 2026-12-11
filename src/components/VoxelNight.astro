@@ -1,0 +1,23 @@
+---
+// 3D voxel night scene (three.js). Falls back to a plain night-sky gradient
+// if WebGL is unavailable.
+---
+<div class="voxel-wrap">
+  <canvas id="voxel-night" aria-hidden="true"></canvas>
+</div>
+
+<script>
+  import { startVoxelNight } from '../lib/voxel-scene';
+  const canvas = document.getElementById('voxel-night') as HTMLCanvasElement;
+  try {
+    startVoxelNight(canvas, { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
+  } catch (err) {
+    console.warn('3D scene unavailable:', err);
+    canvas.remove();
+  }
+</script>
+
+<style>
+  .voxel-wrap { position: absolute; inset: 0; background: linear-gradient(#04050d 0%, #0b0f24 55%, #141a33 100%); }
+  canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+</style>

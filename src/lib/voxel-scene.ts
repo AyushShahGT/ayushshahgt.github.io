@@ -1,0 +1,237 @@
+// A small 3D voxel world at night, drawn with three.js and the original
+// textures from ./textures. Used as the home page backdrop.
+import * as THREE from 'three';
+import * as T from './textures';
+
+const N = 56;          // world is N x N columns
+const WATER = 5;       // water surface height
+
+function rng(seed: number) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Smooth value noise, two octaves.
+function makeNoise(seed: number) {
+  const r = rng(seed);
+  const G = 64;
+  const grid = Array.from({ length: G * G }, () => r());
+  const at = (x: number, y: number) => grid[((y % G) + G) % G * G + ((x % G) + G) % G];
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const sample = (x: number, y: number) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = smooth(x - xi), yf = smooth(y - yi);
+    const a = at(xi, yi), b = at(xi + 1, yi), c = at(xi, yi + 1), d = at(xi + 1, yi + 1);
+    return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
+  };
+  return (x: number, y: number) => 0.7 * sample(x / 11, y / 11) + 0.3 * sample(x / 4.5, y / 4.5);
+}
+
+function canvasTex(t: T.Tex) {
+  const c = document.createElement('canvas');
+  c.width = c.height = t.size;
+  const g = c.getContext('2d')!;
+  t.px.forEach((col, i) => {
+    if (!col) return;
+    g.fillStyle = col;
+    g.fillRect(i % t.size, Math.floor(i / t.size), 1, 1);
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function glowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,200,120,0.9)');
+  grad.addColorStop(0.3, 'rgba(255,150,60,0.35)');
+  grad.addColorStop(1, 'rgba(255,120,40,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion: boolean }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+
+  const scene = new THREE.Scene();
+  const FOG = 0x141a33;
+  scene.fog = new THREE.Fog(FOG, 30, 75);
+
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
+
+  // ---------- Terrain ----------
+  const noise = makeNoise(7);
+  const H: number[] = [];
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    // lower the middle a little so a pond forms near the centre
+    const dx = (x - N / 2) / N, dz = (z - N / 2 - 6) / N;
+    const bowl = Math.exp(-(dx * dx + dz * dz) * 40) * 4;
+    H.push(Math.max(1, Math.round(4 + noise(x, z) * 9 - bowl)));
+  }
+  const h = (x: number, z: number) => (x < 0 || z < 0 || x >= N || z >= N ? -99 : H[z * N + x]);
+
+  type P = [number, number, number];
+  const blocks: Record<string, P[]> = { grass: [], dirt: [], stone: [], sand: [], water: [], log: [], leaves: [] };
+  const solid = new Set<string>();
+  const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
+
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    const top = h(x, z);
+    const minN = Math.min(h(x - 1, z), h(x + 1, z), h(x, z - 1), h(x, z + 1));
+    const bottom = Math.max(0, Math.min(top - 1, minN < -50 ? top - 3 : minN + 1));
+    for (let y = bottom; y <= top; y++) {
+      const nearWater = top <= WATER;
+      const type = y === top ? (nearWater ? 'sand' : 'grass') : y >= top - 2 ? (nearWater ? 'sand' : 'dirt') : 'stone';
+      blocks[type].push([x, y, z]);
+      solid.add(key(x, y, z));
+    }
+    for (let y = top + 1; y <= WATER; y++) blocks.water.push([x, y, z]);
+  }
+
+  // ---------- Trees ----------
+  const r = rng(99);
+  const trees: [number, number][] = [];
+  for (let tries = 0; tries < 400 && trees.length < 22; tries++) {
+    const x = 3 + Math.floor(r() * (N - 6)), z = 3 + Math.floor(r() * (N - 6));
+    if (h(x, z) <= WATER + 1) continue;
+    if (Math.abs(x - N / 2) + Math.abs(z - N / 2) < 7) continue;
+    if (trees.some(([tx, tz]) => Math.abs(tx - x) + Math.abs(tz - z) < 6)) continue;
+    trees.push([x, z]);
+    const base = h(x, z) + 1, tall = 4 + Math.floor(r() * 2);
+    for (let y = base; y < base + tall; y++) { blocks.log.push([x, y, z]); solid.add(key(x, y, z)); }
+    const top = base + tall;
+    for (let y = top - 2; y <= top + 1; y++) {
+      const rad = y >= top ? 1 : 2;
+      for (let dz = -rad; dz <= rad; dz++) for (let dx = -rad; dx <= rad; dx++) {
+        if (Math.abs(dx) === rad && Math.abs(dz) === rad && (y === top + 1 || r() < 0.5)) continue;
+        if (!solid.has(key(x + dx, y, z + dz))) { blocks.leaves.push([x + dx, y, z + dz]); solid.add(key(x + dx, y, z + dz)); }
+      }
+    }
+  }
+
+  // ---------- Meshes ----------
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const lam = (t: T.Tex, extra: Partial<THREE.MeshLambertMaterialParameters> = {}) =>
+    new THREE.MeshLambertMaterial({ map: canvasTex(t), ...extra });
+  const gSide = lam(T.grassSide()), gTop = lam(T.grassTop()), dirtM = lam(T.dirt());
+  const logS = lam(T.logSide()), logT = lam(T.logTop());
+  const mats: Record<string, THREE.Material | THREE.Material[]> = {
+    grass: [gSide, gSide, gTop, dirtM, gSide, gSide],
+    dirt: dirtM,
+    stone: lam(T.stone()),
+    sand: lam(T.sand()),
+    log: [logS, logS, logT, logT, logS, logS],
+    leaves: lam(T.leaves(), { alphaTest: 0.5, side: THREE.DoubleSide }),
+    water: new THREE.MeshLambertMaterial({ color: 0x2a4fa8, transparent: true, opacity: 0.72, emissive: 0x0a1a40 }),
+  };
+  const off = new THREE.Vector3(-N / 2, 0, -N / 2);
+  const m4 = new THREE.Matrix4();
+  for (const [type, list] of Object.entries(blocks)) {
+    if (!list.length) continue;
+    const geo = type === 'water' ? new THREE.BoxGeometry(1, 0.9, 1).translate(0, -0.05, 0) : box;
+    const mesh = new THREE.InstancedMesh(geo, mats[type], list.length);
+    list.forEach(([x, y, z], i) => mesh.setMatrixAt(i, m4.makeTranslation(x + off.x, y, z + off.z)));
+    scene.add(mesh);
+  }
+
+  // ---------- Torches ----------
+  const stickM = new THREE.MeshLambertMaterial({ color: 0x6b4a2c });
+  const flameM = new THREE.MeshBasicMaterial({ color: 0xffd36a });
+  const glowM = new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  const torches: { light: THREE.PointLight; glow: THREE.Sprite; phase: number }[] = [];
+  const spots: [number, number][] = [];
+  for (let tries = 0; tries < 600 && spots.length < 14; tries++) {
+    const x = 8 + Math.floor(r() * (N - 16)), z = 8 + Math.floor(r() * (N - 16));
+    if (h(x, z) <= WATER || solid.has(key(x, h(x, z) + 1, z))) continue;
+    if (spots.some(([sx, sz]) => Math.abs(sx - x) + Math.abs(sz - z) < 7)) continue;
+    spots.push([x, z]);
+  }
+  for (const [x, z] of spots) {
+    const g = new THREE.Group();
+    g.position.set(x + off.x, h(x, z) + 0.5, z + off.z);
+    const stick = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 0.14), stickM);
+    stick.position.y = 0.31;
+    const flame = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), flameM);
+    flame.position.y = 0.68;
+    const glow = new THREE.Sprite(glowM);
+    glow.position.y = 0.7; glow.scale.set(1.6, 1.6, 1);
+    const light = new THREE.PointLight(0xff9a4a, 7, 11, 1.6);
+    light.position.y = 0.9;
+    g.add(stick, flame, glow, light);
+    scene.add(g);
+    torches.push({ light, glow, phase: r() * 100 });
+  }
+
+  // ---------- Sky ----------
+  scene.add(new THREE.HemisphereLight(0x5a6cb0, 0x14141f, 1.25));
+  const moonLight = new THREE.DirectionalLight(0x9fb2ff, 0.55);
+  moonLight.position.set(-30, 50, -40);
+  scene.add(moonLight);
+
+  const moon = new THREE.Mesh(
+    new THREE.PlaneGeometry(14, 14),
+    new THREE.MeshBasicMaterial({ map: canvasTex(T.moon()), transparent: true, fog: false }),
+  );
+  moon.position.set(-60, 55, -110);
+  scene.add(moon);
+
+  const starPos: number[] = [];
+  for (let i = 0; i < 700; i++) {
+    const th = r() * Math.PI * 2, ph = Math.acos(r() * 0.9 + 0.1 - 0.0);
+    const R = 180;
+    starPos.push(R * Math.sin(ph) * Math.cos(th), R * Math.cos(ph) * 0.9 + 10, R * Math.sin(ph) * Math.sin(th));
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false })));
+
+  // ---------- Loop ----------
+  const resize = () => {
+    const w = canvas.clientWidth, hgt = canvas.clientHeight;
+    renderer.setSize(w, hgt, false);
+    camera.aspect = w / hgt;
+    camera.updateProjectionMatrix();
+  };
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+
+  const moonDir = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  let running = true;
+  const t0 = performance.now();
+  const frame = (now: number) => {
+    const t = opts.reducedMotion ? 8 : (now - t0) / 1000;
+    const a = 0.6 + t * 0.035;
+    camera.position.set(Math.cos(a) * 33, 18 + Math.sin(t * 0.25) * 0.6, Math.sin(a) * 33);
+    camera.lookAt(0, 8, 0);
+    // keep the moon up and to the right of the view
+    moonDir.set(-Math.cos(a), 0, -Math.sin(a)).applyAxisAngle(UP, -0.55).setY(0.12).normalize();
+    moon.position.copy(camera.position).addScaledVector(moonDir, 150);
+    moon.quaternion.copy(camera.quaternion);
+    for (const tr of torches) {
+      const f = 0.82 + 0.18 * Math.sin(t * 9 + tr.phase) * Math.sin(t * 5.3 + tr.phase * 2);
+      tr.light.intensity = 11 * f;
+      tr.glow.scale.setScalar(2.4 + 0.25 * f);
+    }
+    renderer.render(scene, camera);
+    if (running && !opts.reducedMotion) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+
+  // Pause when the tab is hidden or the canvas is off screen.
+  const setRunning = (on: boolean) => {
+    if (on && !running) { running = true; requestAnimationFrame(frame); }
+    running = on;
+  };
+  document.addEventListener('visibilitychange', () => setRunning(!document.hidden));
+  new IntersectionObserver(([e]) => setRunning(e.isIntersecting)).observe(canvas);
+}

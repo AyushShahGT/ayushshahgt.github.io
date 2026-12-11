@@ -12,32 +12,30 @@ const edges = nodes.flatMap((p) =>
   p.children.map((c) => {
     const x1 = p.x + NODE_SIZE, y1 = p.y + half, x2 = c.x, y2 = c.y + half;
     const mid = Math.round(x1 + (x2 - x1) / 2);
-    return { d: `M${x1} ${y1} H${mid} V${y2} H${x2}`, color: c.locked ? '#6b7180' : c.branchColor, locked: c.locked };
+    return { d: `M${x1} ${y1} H${mid} V${y2} H${x2}`, color: c.locked ? '#55555f' : '#ece9e1', locked: c.locked };
   }),
 );
 ---
 <Base title="Advancements" description="A tree of milestones in research, quant and building." fullBleed>
   <section class="adv">
-    <div class="adv-head">
-      <div>
-        <h1>Advancements</h1>
-        <p class="hint">
-          <span class="desktop-only">Drag to pan, scroll or use the buttons to zoom. Click a square to read about it.</span>
-          <span class="mobile-only">Tap any milestone to read about it.</span>
-        </p>
-      </div>
-      <div class="controls desktop-only" role="group" aria-label="Zoom controls">
+    <h1 class="visually-hidden">Advancements</h1>
+    <p class="hint mobile-only">Tap any milestone to read about it.</p>
+
+    <!-- Desktop: pan/zoom tree -->
+    <div class="window desktop-only">
+    <div class="titlebar">
+      <span class="pixel title">Advancements</span>
+      <span class="hint">Drag to pan · scroll to zoom · hover for names · click for details</span>
+      <div class="controls" role="group" aria-label="Zoom controls">
         <button type="button" class="btn" data-zoom="in" aria-label="Zoom in">+</button>
         <button type="button" class="btn" data-zoom="out" aria-label="Zoom out">−</button>
         <button type="button" class="btn" data-zoom="fit">Fit</button>
       </div>
     </div>
-
-    <!-- Desktop: pan/zoom tree -->
     <div class="viewport" id="adv-viewport" tabindex="0" aria-label="Advancement tree. Use arrow keys to pan, plus and minus to zoom.">
       <div class="canvas" id="adv-canvas" style={`width:${width}px;height:${height}px`}>
         <svg class="edges" width={width} height={height} shape-rendering="crispEdges" aria-hidden="true">
-          {edges.map((e) => <path d={e.d} stroke="#1d1b24" stroke-width="12" fill="none" stroke-linejoin="miter" />)}
+          {edges.map((e) => <path d={e.d} stroke="#000" stroke-width="12" fill="none" stroke-linejoin="miter" />)}
           {edges.map((e) => <path d={e.d} stroke={e.color} stroke-width="4" fill="none" stroke-linejoin="miter" stroke-dasharray={e.locked ? '8 8' : undefined} />)}
         </svg>
         {nodes.map((n) => (
@@ -48,12 +46,17 @@ const edges = nodes.flatMap((p) =>
             style={`left:${n.x}px;top:${n.y}px;--c:${n.branchColor}`}
             aria-label={`${n.title}${n.locked ? ' (locked, coming soon)' : ''}`}
           >
-            <PixelIcon name={n.icon ?? 'star'} size={40} />
+            <PixelIcon name={n.icon ?? 'star'} size={32} />
             {n.locked && <span class="lock-badge"><PixelIcon name="lock" size={24} /></span>}
-            <span class="label">{n.title}</span>
+            <span class="label">
+              <span class="label-title">{n.title}</span>
+              <span class="label-date">{n.locked ? 'Coming soon' : n.date}</span>
+            </span>
           </button>
         ))}
       </div>
+    </div>
+
     </div>
 
     <!-- Phones: vertical list -->
@@ -94,7 +97,7 @@ const edges = nodes.flatMap((p) =>
     const n = data[id];
     if (!n) return;
     lastTrigger = trigger;
-    panel.style.setProperty('--c', n.locked ? '#6b7180' : n.color);
+    panel.style.setProperty('--c', n.locked ? '#8a8a96' : '#ffc94a');
     panel.classList.toggle('is-locked', n.locked);
     $('panel-status').textContent = n.locked ? 'Locked · Coming soon' : 'Advancement made!';
     $('panel-title').textContent = n.title;
@@ -142,7 +145,7 @@ const edges = nodes.flatMap((p) =>
 
   function apply() {
     canvas.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
-    viewport.style.backgroundSize = `${32 * s}px ${32 * s}px`;
+    viewport.style.backgroundSize = `${64 * s}px ${64 * s}px`;
     viewport.style.backgroundPosition = `${x}px ${y}px`;
   }
   function zoomAt(factor: number, cx: number, cy: number) {
@@ -265,55 +268,71 @@ const edges = nodes.flatMap((p) =>
 </script>
 
 <style>
-  .adv { max-width: 1400px; margin: 0 auto; padding: 1.5rem 1rem 2rem; }
-  .adv-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
-  h1 { margin: 0; font-size: 2.2rem; color: var(--gold); text-shadow: 4px 4px 0 var(--ink); }
+  .adv { max-width: 1500px; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
   .hint { margin: 0.25rem 0 0; color: var(--muted); }
   .controls { display: flex; gap: 0.5rem; }
   .controls .btn { min-width: 3rem; justify-content: center; font-size: 1.1rem; }
 
-  /* ---------- Tree viewport ---------- */
+  /* ---------- Window + tree viewport ---------- */
+  .window {
+    padding: 8px; background: #3b3b46; border: 4px solid #000;
+    box-shadow: inset 4px 4px 0 #5a5a68, inset -4px -4px 0 #24242c, 10px 10px 0 rgba(0, 0, 0, 0.45);
+  }
+  .titlebar { display: flex; align-items: center; gap: 1rem; padding: 2px 6px 10px; }
+  .titlebar .title { font-size: 1.5rem; color: var(--text); text-shadow: 3px 3px 0 #000; }
+  .titlebar .hint { flex: 1; font-size: 0.85rem; }
   .viewport {
-    position: relative; overflow: hidden; height: max(480px, calc(100vh - 260px));
-    border: 4px solid var(--ink);
-    box-shadow: inset 0 0 0 4px #4a4558, 8px 8px 0 rgba(0, 0, 0, 0.35);
-    background-color: #24212d;
-    background-image:
-      linear-gradient(#2c2937 2px, transparent 2px),
-      linear-gradient(90deg, #2c2937 2px, transparent 2px);
-    background-size: 32px 32px;
+    position: relative; overflow: hidden; height: max(480px, calc(100vh - 230px));
+    border: 4px solid #000; box-shadow: inset 0 0 0 4px #1a1a20;
+    background-color: #1a1a20; background-image: var(--tex-bricks); background-size: 64px 64px;
+    image-rendering: pixelated;
     cursor: grab; touch-action: none; user-select: none;
   }
+  /* darken the bricks and add a torch-lit vignette */
+  .viewport::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 45%, rgba(255, 140, 50, 0.10), transparent 60%),
+      radial-gradient(ellipse at center, rgba(0, 0, 0, 0.25) 40%, rgba(0, 0, 0, 0.8) 100%);
+  }
   .viewport.grabbing { cursor: grabbing; }
-  .canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
+  .canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; z-index: 1; }
   .edges { position: absolute; inset: 0; overflow: visible; }
 
   .node {
+    --hi: #ffe08a; --mid: #d39a32; --lo: #7d5112;
     position: absolute; width: 64px; height: 64px; padding: 0;
     display: grid; place-items: center; cursor: pointer;
-    background: #4a4558;
-    border: 4px solid var(--ink);
+    background: #1d1d24;
+    border: 4px solid #000;
     box-shadow:
-      inset 0 0 0 4px var(--c),
-      inset 8px 8px 0 rgba(255, 255, 255, 0.18),
-      inset -8px -8px 0 rgba(0, 0, 0, 0.3);
-    transition: transform 80ms steps(2);
+      inset 4px 4px 0 var(--hi),
+      inset -4px -4px 0 var(--lo),
+      inset 0 0 0 8px var(--mid),
+      inset 0 0 0 12px rgba(0, 0, 0, 0.5);
   }
-  .node :global(svg) { image-rendering: pixelated; }
-  .node.root { background: #5a5470; }
-  .node:hover, .node:focus-visible, .node.selected { transform: translateY(-4px); background: #625c78; }
-  .node.selected { outline: 4px solid var(--gold); outline-offset: 2px; }
-  .node.locked { background: #2f2c38; box-shadow: inset 0 0 0 4px #55525f, inset -8px -8px 0 rgba(0, 0, 0, 0.3); }
-  .node.locked > :global(svg) { filter: grayscale(1) brightness(0.55); }
+  .node.locked { --hi: #9c9ca6; --mid: #6b6b75; --lo: #3a3a42; background: #141418; }
+  .node :global(svg) { image-rendering: pixelated; position: relative; }
+  .node.root { filter: drop-shadow(0 0 12px rgba(255, 154, 74, 0.55)); }
+  .node:hover, .node:focus-visible, .node.selected { --mid: #f2b845; z-index: 2; }
+  .node.locked:hover, .node.locked:focus-visible, .node.locked.selected { --mid: #85858f; }
+  .node.selected { outline: 4px solid #fff; outline-offset: 0; }
+  .node.locked > :global(svg) { filter: grayscale(1) brightness(0.45); }
   .lock-badge { position: absolute; right: -10px; bottom: -10px; line-height: 0; }
+
+  /* Name banner shown on hover / focus / selection */
   .label {
-    position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-    max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-family: var(--font-pixel); font-size: 0.9rem; color: var(--text);
-    padding: 0 6px; background: rgba(29, 27, 36, 0.85);
-    pointer-events: none;
+    position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+    display: none; flex-direction: column; gap: 2px; white-space: nowrap; text-align: left;
+    padding: 6px 10px; background: #1f3f78; border: 4px solid #000;
+    box-shadow: inset 4px 4px 0 #3563b0, inset -4px -4px 0 #142a52;
+    font-family: var(--font-pixel); color: #fff; pointer-events: none;
   }
-  .node.locked .label { color: #9a95a8; }
+  .label-title { font-size: 1rem; text-shadow: 2px 2px 0 #000; }
+  .label-date { font-size: 0.8rem; color: #c9d6f2; }
+  .label-date:empty { display: none; }
+  .node.locked .label { background: #2c2c34; box-shadow: inset 4px 4px 0 #44444e, inset -4px -4px 0 #1a1a1f; }
+  .node:hover .label, .node:focus-visible .label, .node.selected .label { display: flex; }
 
   /* ---------- Phone list ---------- */
   .adv-list { display: none; }
@@ -348,6 +367,7 @@ const edges = nodes.flatMap((p) =>
     margin: 1rem 1rem auto auto; padding: 1.25rem 1.5rem 1.5rem;
     color: var(--text); overflow: auto;
     border-top: 12px solid var(--c);
+    background: #1f1f27; box-shadow: inset 4px 4px 0 #34343f, inset -4px -4px 0 #121217, 0 0 40px rgba(0, 0, 0, 0.6);
   }
   .panel::backdrop { background: rgba(10, 8, 16, 0.55); }
   .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }

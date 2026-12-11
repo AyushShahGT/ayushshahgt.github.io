@@ -5,6 +5,8 @@ import '../styles/global.css';
 import PixelIcon from '../components/PixelIcon.astro';
 import site from '../data/site.json';
 import { url } from '../lib/url';
+import { darkBricks, darkStone, toDataUri } from '../lib/textures';
+const texCss = `:root{--tex-bricks:${toDataUri(darkBricks())};--tex-stone:${toDataUri(darkStone())}}`;
 
 interface Props { title?: string; description?: string; fullBleed?: boolean }
 const { title, description = site.bio, fullBleed = false } = Astro.props;
@@ -25,6 +27,7 @@ const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    <style is:inline set:html={texCss}></style>
     <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
   </head>
   <body>
