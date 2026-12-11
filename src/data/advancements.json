@@ -1,0 +1,154 @@
+{
+  "_help": "Each node needs a unique id and the id of its parent (the root has parent null). See README.md > Adding advancements for every field.",
+  "nodes": [
+    {
+      "id": "start",
+      "parent": null,
+      "title": "Hello, World",
+      "description": "Where it all began. Wrote my first program and never really stopped.",
+      "date": "2015",
+      "icon": "house",
+      "status": "unlocked"
+    },
+
+    {
+      "id": "research",
+      "parent": "start",
+      "title": "Research",
+      "description": "Asking careful questions and trying to answer them properly.",
+      "date": "2021",
+      "icon": "flask",
+      "status": "unlocked",
+      "color": "#5fb4ff"
+    },
+    {
+      "id": "first-lab",
+      "parent": "research",
+      "title": "Joined a Lab",
+      "description": "Placeholder: joined an undergraduate research group and learned how real experiments get run.",
+      "date": "Sep 2021",
+      "icon": "book",
+      "status": "unlocked",
+      "links": [{ "label": "Lab website", "url": "https://example.com" }]
+    },
+    {
+      "id": "first-paper",
+      "parent": "first-lab",
+      "title": "First Paper",
+      "description": "Placeholder: co-authored a workshop paper. Replace this with the real title and venue.",
+      "date": "May 2023",
+      "icon": "scroll",
+      "status": "unlocked",
+      "links": [
+        { "label": "PDF", "url": "https://example.com/paper.pdf" },
+        { "label": "Code", "url": "https://github.com/" }
+      ],
+      "images": [{ "src": "/images/sample-figure.svg", "alt": "A placeholder figure from the paper" }]
+    },
+    {
+      "id": "conference-talk",
+      "parent": "first-paper",
+      "title": "Main Stage",
+      "description": "Present work at a major conference.",
+      "date": "",
+      "icon": "trophy",
+      "status": "locked"
+    },
+    {
+      "id": "reading-group",
+      "parent": "research",
+      "title": "Reading Group",
+      "description": "Placeholder: started a weekly paper reading group with friends.",
+      "date": "Jan 2022",
+      "icon": "book",
+      "status": "unlocked"
+    },
+
+    {
+      "id": "quant",
+      "parent": "start",
+      "title": "Quant",
+      "description": "Probability, markets, and the art of being less wrong with numbers.",
+      "date": "2022",
+      "icon": "chart",
+      "status": "unlocked",
+      "color": "#7ddc5a"
+    },
+    {
+      "id": "first-backtest",
+      "parent": "quant",
+      "title": "First Backtest",
+      "description": "Placeholder: built a small backtesting engine and learned why look-ahead bias is everyone's first bug.",
+      "date": "Mar 2022",
+      "icon": "dice",
+      "status": "unlocked",
+      "links": [{ "label": "Repo", "url": "https://github.com/" }]
+    },
+    {
+      "id": "competition",
+      "parent": "first-backtest",
+      "title": "Trading Competition",
+      "description": "Placeholder: placed in a university trading competition.",
+      "date": "Nov 2023",
+      "icon": "trophy",
+      "status": "unlocked"
+    },
+    {
+      "id": "quant-internship",
+      "parent": "competition",
+      "title": "On the Desk",
+      "description": "Land a quant internship.",
+      "date": "",
+      "icon": "coin",
+      "status": "locked"
+    },
+
+    {
+      "id": "building",
+      "parent": "start",
+      "title": "Building",
+      "description": "Making things that people (sometimes just me) actually use.",
+      "date": "2019",
+      "icon": "hammer",
+      "status": "unlocked",
+      "color": "#ffb347"
+    },
+    {
+      "id": "first-app",
+      "parent": "building",
+      "title": "Shipped It",
+      "description": "Placeholder: launched my first web app and got ten real users.",
+      "date": "Aug 2020",
+      "icon": "gear",
+      "status": "unlocked",
+      "links": [{ "label": "Live site", "url": "https://example.com" }]
+    },
+    {
+      "id": "hackathon",
+      "parent": "first-app",
+      "title": "Hackathon Win",
+      "description": "Placeholder: won a weekend hackathon with a team of three.",
+      "date": "Feb 2022",
+      "icon": "star",
+      "status": "unlocked"
+    },
+    {
+      "id": "this-site",
+      "parent": "building",
+      "title": "This Website",
+      "description": "Built this site with Astro and hand-drawn pixel art.",
+      "date": "Dec 2026",
+      "icon": "house",
+      "status": "unlocked"
+    },
+    {
+      "id": "open-source",
+      "parent": "this-site",
+      "title": "Open Source",
+      "description": "Maintain a project other people depend on.",
+      "date": "",
+      "icon": "gear",
+      "status": "locked"
+    }
+  ]
+}

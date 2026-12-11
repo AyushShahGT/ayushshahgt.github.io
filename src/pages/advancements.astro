@@ -1,0 +1,366 @@
+---
+import Base from '../layouts/Base.astro';
+import PixelIcon from '../components/PixelIcon.astro';
+import AdvList from '../components/AdvList.astro';
+import { loadTree, NODE_SIZE } from '../lib/advancements';
+
+const { root, nodes, width, height, panelData } = loadTree();
+const half = NODE_SIZE / 2;
+
+// Elbow connectors from each parent's right edge to its child's left edge.
+const edges = nodes.flatMap((p) =>
+  p.children.map((c) => {
+    const x1 = p.x + NODE_SIZE, y1 = p.y + half, x2 = c.x, y2 = c.y + half;
+    const mid = Math.round(x1 + (x2 - x1) / 2);
+    return { d: `M${x1} ${y1} H${mid} V${y2} H${x2}`, color: c.locked ? '#6b7180' : c.branchColor, locked: c.locked };
+  }),
+);
+---
+<Base title="Advancements" description="A tree of milestones in research, quant and building." fullBleed>
+  <section class="adv">
+    <div class="adv-head">
+      <div>
+        <h1>Advancements</h1>
+        <p class="hint">
+          <span class="desktop-only">Drag to pan, scroll or use the buttons to zoom. Click a square to read about it.</span>
+          <span class="mobile-only">Tap any milestone to read about it.</span>
+        </p>
+      </div>
+      <div class="controls desktop-only" role="group" aria-label="Zoom controls">
+        <button type="button" class="btn" data-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" class="btn" data-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" class="btn" data-zoom="fit">Fit</button>
+      </div>
+    </div>
+
+    <!-- Desktop: pan/zoom tree -->
+    <div class="viewport" id="adv-viewport" tabindex="0" aria-label="Advancement tree. Use arrow keys to pan, plus and minus to zoom.">
+      <div class="canvas" id="adv-canvas" style={`width:${width}px;height:${height}px`}>
+        <svg class="edges" width={width} height={height} shape-rendering="crispEdges" aria-hidden="true">
+          {edges.map((e) => <path d={e.d} stroke="#1d1b24" stroke-width="12" fill="none" stroke-linejoin="miter" />)}
+          {edges.map((e) => <path d={e.d} stroke={e.color} stroke-width="4" fill="none" stroke-linejoin="miter" stroke-dasharray={e.locked ? '8 8' : undefined} />)}
+        </svg>
+        {nodes.map((n) => (
+          <button
+            type="button"
+            class:list={['node', { locked: n.locked, root: n === root }]}
+            data-id={n.id}
+            style={`left:${n.x}px;top:${n.y}px;--c:${n.branchColor}`}
+            aria-label={`${n.title}${n.locked ? ' (locked, coming soon)' : ''}`}
+          >
+            <PixelIcon name={n.icon ?? 'star'} size={40} />
+            {n.locked && <span class="lock-badge"><PixelIcon name="lock" size={24} /></span>}
+            <span class="label">{n.title}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <!-- Phones: vertical list -->
+    <nav class="adv-list" aria-label="Advancements list">
+      <AdvList nodes={[root]} />
+    </nav>
+
+    <!-- Detail panel shared by both views -->
+    <dialog id="adv-panel" class="panel pixel-box" aria-labelledby="panel-title">
+      <div class="panel-head">
+        <span class="panel-status pixel" id="panel-status"></span>
+        <button type="button" class="btn close" id="panel-close" aria-label="Close">✕</button>
+      </div>
+      <h2 id="panel-title"></h2>
+      <p class="panel-date" id="panel-date"></p>
+      <p class="panel-desc" id="panel-desc"></p>
+      <div class="panel-images" id="panel-images"></div>
+      <ul class="panel-links" id="panel-links"></ul>
+    </dialog>
+  </section>
+
+  <script type="application/json" id="adv-data" set:html={JSON.stringify(panelData)}></script>
+</Base>
+
+<script>
+  type Panel = {
+    title: string; description: string; date: string; locked: boolean; color: string;
+    links: { label: string; url: string }[]; images: { src: string; alt: string }[];
+  };
+  const data: Record<string, Panel> = JSON.parse(document.getElementById('adv-data')!.textContent || '{}');
+
+  // ---------- Detail panel ----------
+  const panel = document.getElementById('adv-panel') as HTMLDialogElement;
+  const $ = (id: string) => document.getElementById(id)!;
+  let lastTrigger: HTMLElement | null = null;
+
+  function openPanel(id: string, trigger: HTMLElement) {
+    const n = data[id];
+    if (!n) return;
+    lastTrigger = trigger;
+    panel.style.setProperty('--c', n.locked ? '#6b7180' : n.color);
+    panel.classList.toggle('is-locked', n.locked);
+    $('panel-status').textContent = n.locked ? 'Locked · Coming soon' : 'Advancement made!';
+    $('panel-title').textContent = n.title;
+    $('panel-date').textContent = n.date;
+    $('panel-date').hidden = !n.date;
+    $('panel-desc').textContent = n.description;
+
+    const imgs = $('panel-images');
+    imgs.replaceChildren(...n.images.map((im) => {
+      const img = document.createElement('img');
+      img.src = im.src; img.alt = im.alt; img.loading = 'lazy';
+      return img;
+    }));
+    const links = $('panel-links');
+    links.replaceChildren(...n.links.map((l) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = l.url; a.textContent = l.label; a.className = 'btn';
+      if (/^https?:/.test(l.url)) { a.target = '_blank'; a.rel = 'noopener'; }
+      li.append(a);
+      return li;
+    }));
+    links.hidden = n.links.length === 0;
+
+    document.querySelectorAll('[data-id].selected').forEach((el) => el.classList.remove('selected'));
+    document.querySelectorAll(`[data-id="${CSS.escape(id)}"]`).forEach((el) => el.classList.add('selected'));
+    if (!panel.open) panel.showModal();
+  }
+  function closePanel() {
+    panel.close();
+  }
+  panel.addEventListener('close', () => {
+    document.querySelectorAll('[data-id].selected').forEach((el) => el.classList.remove('selected'));
+    lastTrigger?.focus({ preventScroll: true });
+  });
+  $('panel-close').addEventListener('click', closePanel);
+  // Click on the dimmed backdrop closes the panel.
+  panel.addEventListener('click', (e) => { if (e.target === panel) closePanel(); });
+
+  // ---------- Pan & zoom ----------
+  const viewport = document.getElementById('adv-viewport')!;
+  const canvas = document.getElementById('adv-canvas')!;
+  const MIN = 0.35, MAX = 2.5;
+  let x = 0, y = 0, s = 1;
+
+  function apply() {
+    canvas.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+    viewport.style.backgroundSize = `${32 * s}px ${32 * s}px`;
+    viewport.style.backgroundPosition = `${x}px ${y}px`;
+  }
+  function zoomAt(factor: number, cx: number, cy: number) {
+    const ns = Math.min(MAX, Math.max(MIN, s * factor));
+    x = cx - (cx - x) * (ns / s);
+    y = cy - (cy - y) * (ns / s);
+    s = ns;
+    apply();
+  }
+  function fit() {
+    const vw = viewport.clientWidth, vh = viewport.clientHeight;
+    const w = canvas.offsetWidth, h = canvas.offsetHeight;
+    if (!vw || !vh) return;
+    s = Math.min(1.2, Math.max(MIN, Math.min(vw / w, vh / h)));
+    x = (vw - w * s) / 2;
+    y = (vh - h * s) / 2;
+    apply();
+  }
+  const center = () => [viewport.clientWidth / 2, viewport.clientHeight / 2] as const;
+
+  viewport.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const r = viewport.getBoundingClientRect();
+    zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+
+  // Pointer drag (mouse, pen, one finger) and two-finger pinch.
+  const pointers = new Map<number, { x: number; y: number }>();
+  let dragStart: { px: number; py: number; x: number; y: number } | null = null;
+  let dragged = false;
+  let pinchDist = 0;
+
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      dragStart = { px: e.clientX, py: e.clientY, x, y };
+      dragged = false;
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  });
+  viewport.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId)!;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const r = viewport.getBoundingClientRect();
+      if (pinchDist) zoomAt(d / pinchDist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      x += (e.clientX - prev.x) / 2; y += (e.clientY - prev.y) / 2;
+      pinchDist = d; dragged = true; apply();
+      return;
+    }
+    if (!dragStart) return;
+    const dx = e.clientX - dragStart.px, dy = e.clientY - dragStart.py;
+    if (!dragged && Math.hypot(dx, dy) < 5) return;
+    if (!dragged) { dragged = true; viewport.setPointerCapture(e.pointerId); viewport.classList.add('grabbing'); }
+    x = dragStart.x + dx; y = dragStart.y + dy;
+    apply();
+  });
+  const endPointer = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) { dragStart = null; viewport.classList.remove('grabbing'); }
+    if (pointers.size < 2) pinchDist = 0;
+  };
+  viewport.addEventListener('pointerup', endPointer);
+  viewport.addEventListener('pointercancel', endPointer);
+
+  // A drag should not count as a click on whatever node it started on.
+  viewport.addEventListener('click', (e) => {
+    if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; }
+  }, true);
+
+  viewport.addEventListener('keydown', (e) => {
+    const step = 60;
+    const [cx, cy] = center();
+    const keys: Record<string, () => void> = {
+      ArrowLeft: () => { x += step; }, ArrowRight: () => { x -= step; },
+      ArrowUp: () => { y += step; }, ArrowDown: () => { y -= step; },
+      '+': () => zoomAt(1.2, cx, cy), '=': () => zoomAt(1.2, cx, cy),
+      '-': () => zoomAt(1 / 1.2, cx, cy), '0': fit,
+    };
+    if (keys[e.key]) { e.preventDefault(); keys[e.key](); apply(); }
+  });
+
+  // Keep a keyboard-focused node on screen.
+  viewport.addEventListener('focusin', (e) => {
+    const el = (e.target as HTMLElement).closest('.node') as HTMLElement | null;
+    if (!el) return;
+    const vr = viewport.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (r.left < vr.left || r.right > vr.right || r.top < vr.top || r.bottom > vr.bottom) {
+      x += vr.left + vr.width / 2 - (r.left + r.width / 2);
+      y += vr.top + vr.height / 2 - (r.top + r.height / 2);
+      apply();
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const [cx, cy] = center();
+      if (b.dataset.zoom === 'in') zoomAt(1.25, cx, cy);
+      else if (b.dataset.zoom === 'out') zoomAt(1 / 1.25, cx, cy);
+      else fit();
+    }),
+  );
+
+  // Node clicks (tree and list).
+  document.querySelectorAll<HTMLElement>('.node[data-id], .list-node[data-id]').forEach((el) =>
+    el.addEventListener('click', () => openPanel(el.dataset.id!, el)),
+  );
+
+  // Fit on load, and again when the viewport first becomes visible (e.g. rotating a tablet).
+  let fitted = false;
+  new ResizeObserver(() => {
+    if (!fitted && viewport.clientWidth) { fit(); fitted = true; }
+  }).observe(viewport);
+</script>
+
+<style>
+  .adv { max-width: 1400px; margin: 0 auto; padding: 1.5rem 1rem 2rem; }
+  .adv-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
+  h1 { margin: 0; font-size: 2.2rem; color: var(--gold); text-shadow: 4px 4px 0 var(--ink); }
+  .hint { margin: 0.25rem 0 0; color: var(--muted); }
+  .controls { display: flex; gap: 0.5rem; }
+  .controls .btn { min-width: 3rem; justify-content: center; font-size: 1.1rem; }
+
+  /* ---------- Tree viewport ---------- */
+  .viewport {
+    position: relative; overflow: hidden; height: max(480px, calc(100vh - 260px));
+    border: 4px solid var(--ink);
+    box-shadow: inset 0 0 0 4px #4a4558, 8px 8px 0 rgba(0, 0, 0, 0.35);
+    background-color: #24212d;
+    background-image:
+      linear-gradient(#2c2937 2px, transparent 2px),
+      linear-gradient(90deg, #2c2937 2px, transparent 2px);
+    background-size: 32px 32px;
+    cursor: grab; touch-action: none; user-select: none;
+  }
+  .viewport.grabbing { cursor: grabbing; }
+  .canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
+  .edges { position: absolute; inset: 0; overflow: visible; }
+
+  .node {
+    position: absolute; width: 64px; height: 64px; padding: 0;
+    display: grid; place-items: center; cursor: pointer;
+    background: #4a4558;
+    border: 4px solid var(--ink);
+    box-shadow:
+      inset 0 0 0 4px var(--c),
+      inset 8px 8px 0 rgba(255, 255, 255, 0.18),
+      inset -8px -8px 0 rgba(0, 0, 0, 0.3);
+    transition: transform 80ms steps(2);
+  }
+  .node :global(svg) { image-rendering: pixelated; }
+  .node.root { background: #5a5470; }
+  .node:hover, .node:focus-visible, .node.selected { transform: translateY(-4px); background: #625c78; }
+  .node.selected { outline: 4px solid var(--gold); outline-offset: 2px; }
+  .node.locked { background: #2f2c38; box-shadow: inset 0 0 0 4px #55525f, inset -8px -8px 0 rgba(0, 0, 0, 0.3); }
+  .node.locked > :global(svg) { filter: grayscale(1) brightness(0.55); }
+  .lock-badge { position: absolute; right: -10px; bottom: -10px; line-height: 0; }
+  .label {
+    position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+    max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: var(--font-pixel); font-size: 0.9rem; color: var(--text);
+    padding: 0 6px; background: rgba(29, 27, 36, 0.85);
+    pointer-events: none;
+  }
+  .node.locked .label { color: #9a95a8; }
+
+  /* ---------- Phone list ---------- */
+  .adv-list { display: none; }
+  .adv-list :global(ul) { list-style: none; margin: 0; padding: 0; }
+  .adv-list :global(ul ul) { margin-left: 18px; padding-left: 14px; border-left: 4px solid var(--c); }
+  .adv-list :global(li) { margin: 0.5rem 0; }
+  .adv-list :global(.list-node) {
+    width: 100%; display: flex; align-items: center; gap: 0.75rem; text-align: left; cursor: pointer;
+    padding: 0.5rem; color: var(--text); font: inherit;
+    background: var(--panel); border: 4px solid var(--ink);
+    box-shadow: inset 4px 0 0 var(--c), inset -4px -4px 0 rgba(0, 0, 0, 0.3);
+  }
+  .adv-list :global(.list-node.locked) { background: #2f2c38; color: #9a95a8; box-shadow: inset 4px 0 0 #55525f; }
+  .adv-list :global(.list-node.selected) { outline: 4px solid var(--gold); }
+  .adv-list :global(.list-icon) { line-height: 0; padding: 4px; background: #4a4558; border: 4px solid var(--ink); }
+  .adv-list :global(.list-node.locked svg) { filter: grayscale(1) brightness(0.6); }
+  .adv-list :global(.list-text) { display: flex; flex-direction: column; line-height: 1.25; }
+  .adv-list :global(.list-title) { font-family: var(--font-pixel); font-size: 1.05rem; }
+  .adv-list :global(.list-date) { font-size: 0.85rem; color: var(--muted); }
+
+  .mobile-only { display: none; }
+  @media (max-width: 760px) {
+    .viewport, .desktop-only { display: none !important; }
+    .adv-list { display: block; }
+    .mobile-only { display: inline; }
+  }
+
+  /* ---------- Detail panel ---------- */
+  .panel {
+    --c: var(--gold);
+    width: min(420px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem);
+    margin: 1rem 1rem auto auto; padding: 1.25rem 1.5rem 1.5rem;
+    color: var(--text); overflow: auto;
+    border-top: 12px solid var(--c);
+  }
+  .panel::backdrop { background: rgba(10, 8, 16, 0.55); }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .panel-status { color: var(--c); font-size: 0.95rem; }
+  .panel.is-locked .panel-status { color: #b5b0c2; }
+  .close { padding: 0.35em 0.6em; }
+  .panel h2 { margin: 0.5rem 0 0; font-size: 1.6rem; }
+  .panel-date { margin: 0.1rem 0 0; color: var(--muted); font-family: var(--font-pixel); }
+  .panel-desc { margin: 0.9rem 0; }
+  .panel-images :global(img) { display: block; margin: 0.75rem 0; border: 4px solid var(--ink); }
+  .panel-links { list-style: none; padding: 0; margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .panel-links :global(.btn) { font-size: 0.9rem; }
+  @media (max-width: 760px) {
+    .panel { margin: auto auto 0; width: 100%; max-width: 100%; max-height: 80vh; }
+  }
+</style>

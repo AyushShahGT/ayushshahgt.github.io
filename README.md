@@ -1,0 +1,100 @@
+# Personal site
+
+A static personal website built with [Astro](https://astro.build), with a hand-drawn pixel-art look. All art is drawn in CSS or small SVGs in this repo. It has three pages:
+
+- **Home** (`/`): your name, a one-line bio and a pixel landscape.
+- **Advancements** (`/advancements/`): a branching tree of milestones. Drag to pan and scroll to zoom on desktop. On phones it turns into a vertical list. Click any square for details.
+- **Resume** (`/resume/`): a plain, readable resume. A PDF download is linked in the header and footer of every page.
+
+## Run it locally
+
+You need Node.js 22.23.4 or newer.
+
+```sh
+npm install
+npm run dev       # http://localhost:4321 with live reload
+npm run build     # builds the static site into dist/
+npm run preview   # serves dist/ to check the production build
+```
+
+## Where to edit things
+
+| What | File |
+| --- | --- |
+| Name, bio, email, GitHub and LinkedIn links | `src/data/site.json` |
+| Advancement nodes | `src/data/advancements.json` |
+| Resume page text | `src/pages/resume.astro` |
+| Resume PDF | `public/resume.pdf` (replace the file and keep the same name) |
+| Images for nodes | `public/images/` |
+| Pixel icons | `src/lib/icons.ts` |
+| Colours and fonts | `src/styles/global.css` |
+
+## Adding advancements
+
+Every node lives in `src/data/advancements.json`, inside the `"nodes"` list. The tree lays itself out automatically, so you never set positions by hand. To add a node, copy an existing one, give it a new `id`, and set `parent` to the `id` of the node it should branch from.
+
+```json
+{
+  "id": "first-paper",
+  "parent": "first-lab",
+  "title": "First Paper",
+  "description": "Co-authored a workshop paper on ...",
+  "date": "May 2023",
+  "icon": "scroll",
+  "status": "unlocked",
+  "links": [{ "label": "PDF", "url": "https://example.com/paper.pdf" }],
+  "images": [{ "src": "/images/figure.png", "alt": "Main result" }]
+}
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | Unique name, letters, numbers and dashes. |
+| `parent` | yes | The `id` of the node this one grows from. Exactly one node, the root, has `null`. |
+| `title` | yes | Shown under the square and at the top of the panel. |
+| `description` | no | A sentence or two for the panel. |
+| `date` | no | Any text, such as `"2024"` or `"Mar 2024"`. |
+| `icon` | no | One of `house`, `flask`, `book`, `scroll`, `chart`, `dice`, `coin`, `hammer`, `gear`, `star`, `trophy`, `lock`. Defaults to `star`. |
+| `status` | no | `"unlocked"` (default) or `"locked"`. Locked nodes are greyed out, show a padlock and read "Coming soon". |
+| `color` | no | A hex colour. Set it on a branch node (a direct child of the root) to colour that whole branch. |
+| `links` | no | A list of `{ "label": "...", "url": "..." }` shown as buttons in the panel. |
+| `images` | no | A list of `{ "src": "...", "alt": "..." }`. Put image files in `public/images/` and write the path as `/images/name.png`. |
+
+Children appear in the order they are listed in the file. The direct children of the root are the main branches (Research, Quant and Building in the placeholder data), so adding a new branch is just a new node with `"parent": "start"`.
+
+If something is wrong, such as a duplicate `id`, a `parent` that doesn't exist or an unknown icon, `npm run build` stops with a message that names the node.
+
+To draw a new icon, add an 8×8 grid to `ICONS` in `src/lib/icons.ts`. Each character is one pixel and maps to a colour in `PALETTE`, and `.` is transparent.
+
+## Deploy to GitHub Pages
+
+The workflow in `.github/workflows/deploy.yml` builds the site and publishes it every time you push to `main`.
+
+1. Create a repository on GitHub and push this folder to its `main` branch.
+2. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. Push a commit, or run the workflow from the **Actions** tab. When it finishes, the site URL appears on the workflow run and under **Settings → Pages**.
+
+### User site or project site (the base path)
+
+GitHub Pages serves a site at one of two kinds of address, and Astro needs to know which one so links and assets point to the right place. The workflow works this out from the repository name, so usually you don't have to do anything.
+
+| Repository name | Site address | Base path |
+| --- | --- | --- |
+| `<username>.github.io` (user site) | `https://<username>.github.io/` | `/` |
+| anything else, such as `website` (project site) | `https://<username>.github.io/website/` | `/website` |
+
+It does this by setting the `SITE_URL` and `BASE_PATH` environment variables, which `astro.config.mjs` reads. To build a project site locally with the same paths:
+
+```sh
+BASE_PATH=/website npm run build && npm run preview
+```
+
+Every internal link goes through the `url()` helper in `src/lib/url.ts`, so it picks up the base path. Use it for any new link or image you add to a page (`href={url('/resume/')}`). Paths in `advancements.json` images are prefixed for you.
+
+### Custom domain
+
+To use your own domain, set it up under **Settings → Pages → Custom domain**, then add two repository variables under **Settings → Secrets and variables → Actions → Variables**: `SITE_URL` set to `https://yourdomain.com` and `BASE_PATH` set to `/`.
+
+## Art and fonts
+
+Every icon, the landscape, the frames and the background pattern are original, drawn in this repo with CSS and SVG rectangles. The heading font is [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), an open-source font (SIL Open Font License) bundled through `@fontsource/pixelify-sans`. Body text uses your system font for readability.

@@ -1,0 +1,86 @@
+---
+// Plain, readable resume. Edit the text below directly, and replace
+// public/resume.pdf with your real PDF (keep the same file name).
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import { url } from '../lib/url';
+---
+<Base title="Resume" description={`Resume of ${site.name}`}>
+  <div class="container">
+    <article class="paper">
+      <header class="top">
+        <div>
+          <h1>{site.name}</h1>
+          <p class="contact">
+            <a href={`mailto:${site.email}`}>{site.email}</a>{' · '}
+            <a href={site.github}>GitHub</a>{' · '}
+            <a href={site.linkedin}>LinkedIn</a>
+          </p>
+        </div>
+        <a class="btn btn-gold" href={url('/resume.pdf')} download>Download PDF</a>
+      </header>
+
+      <section>
+        <h2>Education</h2>
+        <div class="item">
+          <div class="row"><strong>B.S. in Placeholder Studies</strong><span>2021 – 2025</span></div>
+          <div>Example University · GPA 3.9 / 4.0</div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Experience</h2>
+        <div class="item">
+          <div class="row"><strong>Research Assistant, Example Lab</strong><span>2021 – Present</span></div>
+          <ul>
+            <li>Placeholder: describe what you did and what changed because of it.</li>
+            <li>Placeholder: a second, specific accomplishment with a number in it.</li>
+          </ul>
+        </div>
+        <div class="item">
+          <div class="row"><strong>Software Intern, Example Co.</strong><span>Summer 2023</span></div>
+          <ul>
+            <li>Placeholder: shipped a feature used by N people.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Projects</h2>
+        <div class="item">
+          <div class="row"><strong>Backtesting Engine</strong><span>2022</span></div>
+          <div>Placeholder: a short line about the project and the tools used.</div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Skills</h2>
+        <p>Python, TypeScript, SQL, statistics, probability, machine learning, Astro.</p>
+      </section>
+    </article>
+  </div>
+</Base>
+
+<style>
+  .paper {
+    max-width: 780px; margin: 0 auto; padding: 2.5rem;
+    background: #fbf8f1; color: #23212b; font-size: 1.02rem;
+    border: 4px solid var(--ink); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.35);
+  }
+  .paper a { color: #2f6bbd; }
+  .paper a.btn { color: var(--ink); }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
+  h1 { margin: 0; font-size: 2rem; color: #23212b; }
+  .contact { margin: 0.25rem 0 0; }
+  h2 { font-family: var(--font-body); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1rem; margin: 1.75rem 0 0.5rem; padding-bottom: 0.25rem; border-bottom: 3px solid #23212b; }
+  .item { margin-bottom: 1rem; }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+  .row span { color: #5b5868; }
+  ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+  @media (max-width: 560px) { .paper { padding: 1.25rem; } }
+  @media print {
+    :global(.site-header), :global(.site-footer), .btn { display: none !important; }
+    :global(body) { background: #fff; }
+    .paper { box-shadow: none; border: none; }
+  }
+</style>

@@ -1,0 +1,62 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # Work out the URL and base path automatically:
+      #   repo "<you>.github.io"  -> https://<you>.github.io/        (base "/")
+      #   any other repo "<name>" -> https://<you>.github.io/<name>/ (base "/<name>")
+      # Using a custom domain? Set the repository variable SITE_URL (e.g. https://example.com)
+      # and BASE_PATH to "/" under Settings > Secrets and variables > Actions > Variables.
+      - name: Work out site URL and base path
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          REPO="${GITHUB_REPOSITORY#*/}"
+          BASE="${{ vars.BASE_PATH }}"
+          if [ -z "$BASE" ]; then
+            if [ "${REPO,,}" = "${OWNER}.github.io" ]; then BASE="/"; else BASE="/${REPO}"; fi
+          fi
+          SITE="${{ vars.SITE_URL }}"
+          if [ -z "$SITE" ]; then SITE="https://${OWNER}.github.io"; fi
+          echo "SITE_URL=$SITE" >> "$GITHUB_ENV"
+          echo "BASE_PATH=$BASE" >> "$GITHUB_ENV"
+          echo "Building for $SITE with base path $BASE"
+
+      - run: npm ci
+      - run: npm run build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
