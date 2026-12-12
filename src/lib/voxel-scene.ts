@@ -85,17 +85,17 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   const h = (x: number, z: number) => (x < 0 || z < 0 || x >= N || z >= N ? -99 : H[z * N + x]);
 
   // ---------- Forge site: a flat brick yard 9 blocks out from the camera ----------
-  const FX = N / 2 + 11, FZ = N / 2;
+  const FX = N / 2 + 14, FZ = N / 2;
   let sum = 0;
   for (let dz = -5; dz <= 5; dz++) for (let dx = -6; dx <= 6; dx++) sum += h(FX + dx, FZ + dz);
   const HF = Math.max(WATER + 1, Math.round(sum / 143) + 1);
   for (let dz = -5; dz <= 5; dz++) for (let dx = -6; dx <= 6; dx++) H[(FZ + dz) * N + FX + dx] = HF;
-  const inYard = (x: number, z: number) => Math.abs(x - FX) <= 4 && Math.abs(z - FZ) <= 4;
-  const isLava = (x: number, z: number) => x >= FX + 1 && x <= FX + 3 && z >= FZ + 2 && z <= FZ + 3;
+  const X0 = FX - 1; // the smithy's open front faces the camera
+  const inFoot = (x: number, z: number) => x >= X0 && x <= X0 + 5 && Math.abs(z - FZ) <= 3;
   const nearForge = (x: number, z: number) => Math.abs(x - FX) <= 8 && Math.abs(z - FZ) <= 8;
 
   type P = [number, number, number];
-  const blocks: Record<string, P[]> = { grass: [], dirt: [], stone: [], sand: [], water: [], log: [], leaves: [], bricks: [], lava: [] };
+  const blocks: Record<string, P[]> = { grass: [], dirt: [], stone: [], sand: [], water: [], log: [], leaves: [], cobble: [], planks: [], roof: [], lava: [] };
   const solid = new Set<string>();
   const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
 
@@ -106,18 +106,30 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
     for (let y = bottom; y <= top; y++) {
       const nearWater = top <= WATER;
       let type = y === top ? (nearWater ? 'sand' : 'grass') : y >= top - 2 ? (nearWater ? 'sand' : 'dirt') : 'stone';
-      if (y === top && inYard(x, z)) type = isLava(x, z) ? 'lava' : 'bricks';
+      if (y === top && inFoot(x, z)) type = 'cobble';
       blocks[type].push([x, y, z]);
       solid.add(key(x, y, z));
     }
     for (let y = top + 1; y <= WATER; y++) blocks.water.push([x, y, z]);
   }
 
-  // Furnace (2x2x2 bricks) with a chimney, at the back-left of the yard.
-  for (let y = HF + 1; y <= HF + 2; y++) for (let z = FZ - 3; z <= FZ - 2; z++) for (let x = FX + 3; x <= FX + 4; x++) {
-    blocks.bricks.push([x, y, z]); solid.add(key(x, y, z));
-  }
-  for (let y = HF + 3; y <= HF + 6; y++) { blocks.bricks.push([FX + 4, y, FZ - 3]); solid.add(key(FX + 4, y, FZ - 3)); }
+  // ---------- Village smithy ----------
+  // Cobblestone footing, log corner posts, plank walls on two sides, an open
+  // front and side, a stepped plank roof, and a stone forge with lava inside.
+  const put = (type: string, x: number, y: number, z: number) => {
+    if (solid.has(key(x, y, z))) return;
+    blocks[type].push([x, y, z]); solid.add(key(x, y, z));
+  };
+  // forge first so walls and roof don't overwrite it
+  put('lava', X0 + 3, HF + 1, FZ - 2); put('lava', X0 + 3, HF + 1, FZ - 1);
+  put('cobble', X0 + 3, HF + 1, FZ); put('cobble', X0 + 2, HF + 1, FZ - 2);
+  for (let y = HF + 1; y <= HF + 2; y++) for (const dz of [-2, -1, 0]) put('cobble', X0 + 4, y, FZ + dz);
+  for (let y = HF + 3; y <= HF + 8; y++) put('cobble', X0 + 4, y, FZ - 2); // chimney through the roof
+  for (const dx of [0, 5]) for (const dz of [-3, 3]) for (let y = HF + 1; y <= HF + 3; y++) put('log', X0 + dx, y, FZ + dz);
+  for (let dz = -2; dz <= 2; dz++) { put('cobble', X0 + 5, HF + 1, FZ + dz); put('planks', X0 + 5, HF + 2, FZ + dz); put('planks', X0 + 5, HF + 3, FZ + dz); }
+  for (let dx = 1; dx <= 4; dx++) { put('cobble', X0 + dx, HF + 1, FZ - 3); put('planks', X0 + dx, HF + 2, FZ - 3); put('planks', X0 + dx, HF + 3, FZ - 3); }
+  for (let dx = 1; dx <= 4; dx++) if (dx !== 4) put('cobble', X0 + dx, HF + 1, FZ + 3); // low side wall
+  for (let k = 0; k < 4; k++) for (let dx = -1; dx <= 6; dx++) for (let dz = -(4 - k); dz <= 4 - k; dz++) put('roof', X0 + dx, HF + 4 + k, FZ + dz);
 
   // ---------- Trees ----------
   const r = rng(99);
@@ -156,7 +168,9 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
     log: [logS, logS, logT, logT, logS, logS],
     leaves: lam(T.leaves(), { alphaTest: 0.5, side: THREE.DoubleSide }),
     water: new THREE.MeshLambertMaterial({ color: 0x2a4fa8, transparent: true, opacity: 0.72, emissive: 0x0a1a40 }),
-    bricks: lam(T.forgeBricks()),
+    cobble: lam(T.cobble()),
+    planks: lam(T.planks()),
+    roof: lam(T.planks(true)),
     lava: new THREE.MeshBasicMaterial({ map: lavaTex }),
   };
   const off = new THREE.Vector3(-N / 2, 0, -N / 2);
@@ -199,11 +213,13 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   }
 
   // ---------- Forge: furnace mouth, blacksmith, anvil, sparks, smoke ----------
+  const W = (x: number, y: number, z: number) => new THREE.Vector3(x + off.x, y, z + off.z);
   const forge = buildForge(scene, {
-    origin: new THREE.Vector3(FX + off.x, HF + 0.5, FZ + off.z),
-    furnaceMouth: new THREE.Vector3(FX + 2.5 + off.x - 0.02, HF + 1, FZ - 2.5 + off.z),
-    chimneyTop: new THREE.Vector3(FX + 4 + off.x, HF + 6.6, FZ - 3 + off.z),
-    lavaCenter: new THREE.Vector3(FX + 2 + off.x, HF + 0.5, FZ + 2.5 + off.z),
+    station: W(X0 + 2.5, HF + 0.5, FZ + 0.6),
+    lavaCenter: W(X0 + 3, HF + 1.5, FZ - 1.5),
+    chimneyTop: W(X0 + 4, HF + 8.6, FZ - 2),
+    chest: W(X0 + 4, HF + 0.5, FZ + 2),
+    torches: [W(X0 - 0.62, HF + 2.4, FZ - 3), W(X0 - 0.62, HF + 2.4, FZ + 3), W(X0 + 4.38, HF + 2.6, FZ + 1)],
   });
 
   // ---------- Sky ----------
@@ -244,7 +260,7 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   // camera floats a few blocks above the highest ground near the centre
   let around = 0;
   for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) around = Math.max(around, h(N / 2 + dx, N / 2 + dz));
-  const camY = Math.max(around, WATER, HF) + 2.5;
+  const camY = Math.max(around, WATER, HF + 1) + 2.5;
   let running = true;
   const t0 = performance.now();
   let lastT = 0;

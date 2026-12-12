@@ -45,56 +45,128 @@ function tones(seed: number, [dark, base, light]: [string, string, string], lo =
   };
 }
 
-const GRASS: [string, string, string] = ['#3f7d2e', '#4a8c35', '#56993d'];
-const DIRT: [string, string, string] = ['#5f4029', '#6d4b30', '#7a5738'];
+/** Pick one of `pal` (dark to light) from a value in 0..1. */
+const shade = (pal: string[], v: number) => pal[Math.max(0, Math.min(pal.length - 1, Math.floor(v * pal.length)))];
 
-export const grassTop = () => {
-  const f = tones(11, GRASS);
-  return make(11, (x, y) => f(x, y));
-};
+/** Crisp per-pixel shading: a soft base pattern plus pixel jitter, quantised to a small palette. */
+function crisp(seed: number, pal: string[], jitter = 0.45, cell = 2) {
+  const n = smoothNoise(seed, cell), n2 = smoothNoise(seed + 7, 8);
+  const r = rng(seed + 3);
+  return (x: number, y: number) => shade(pal, (1 - jitter) * (0.65 * n(x, y) + 0.35 * n2(x, y)) + jitter * r());
+}
+
+const GRASS = ['#3f7428', '#4b8530', '#579638', '#63a540', '#74b84d'];
+const DIRT = ['#5c3f2a', '#6d4c33', '#7b583c', '#8a6646', '#9a7552'];
+const STONE = ['#5f5f62', '#6e6e71', '#7b7b7e', '#88888b', '#959598'];
+
+export const grassTop = () => make(11, crisp(11, GRASS));
 
 export const dirt = () => {
-  const f = tones(12, DIRT);
-  return make(12, (x, y, r) => (r() < 0.025 ? '#857a6e' : f(x, y)));
+  const f = crisp(12, DIRT, 0.5);
+  return make(12, (x, y, r) => (r() < 0.03 ? '#a89a88' : f(x, y)));
 };
 
 export const grassSide = () => {
   const r = rng(13);
-  // a clean grass lip, 3 pixels deep with a few 1-pixel drips
-  const depth = Array.from({ length: 16 }, () => 3 + (r() < 0.3 ? 1 : 0));
-  const g = tones(14, GRASS);
+  // jagged grass overhang: 2-4 pixels deep, with a darker edge pixel under it
+  const depth = Array.from({ length: 16 }, () => 2 + Math.floor(r() * 3));
+  const g = crisp(14, GRASS);
   const d = dirt();
-  return make(14, (x, y) => (y < depth[x] ? g(x, y) : d.px[y * 16 + x]));
+  return make(14, (x, y) => {
+    if (y < depth[x]) return g(x, y);
+    if (y === depth[x] && x % 3 !== 0) return '#3a6e25';
+    return d.px[y * 16 + x];
+  });
 };
 
 export const stone = () => {
-  const f = tones(15, ['#68696e', '#76777c', '#838489']);
-  // a couple of soft darker seams
-  return make(15, (x, y) => ((x + 2 * y) % 13 === 0 && y % 5 !== 0 ? '#5f6065' : f(x, y)));
+  const f = crisp(15, STONE, 0.35, 4);
+  const cracks = new Set(['3,4', '4,4', '5,5', '11,9', '12,9', '12,10', '7,13', '8,12', '1,10']);
+  return make(15, (x, y) => (cracks.has(`${x},${y}`) ? '#535356' : f(x, y)));
 };
 
-export const sand = () => {
-  const f = tones(16, ['#c8b07a', '#d3bc87', '#ddc893']);
-  return make(16, (x, y) => f(x, y));
+/** Cobblestone: three staggered rows of rounded stones with dark gaps, lit from the top-left. */
+export const cobble = () => {
+  // [x, width] per stone, per row; rows are [y, height]. Widths + 1px gaps add up to 16 so it tiles.
+  const rows: [number, number, [number, number][]][] = [
+    [0, 6, [[0, 5], [6, 4], [11, 4]]],
+    [7, 4, [[2, 4], [7, 6], [14, 3]]],
+    [12, 3, [[1, 6], [8, 5], [14, 2]]],
+  ];
+  const TONES = ['#6c6c6f', '#78787b', '#858588', '#919194'];
+  const r = rng(30);
+  const grid: (string | null)[] = Array(256).fill('#3d3d40');
+  for (const [y0, hh, stones] of rows) for (const [x0, ww] of stones) {
+    const tone = Math.floor(r() * 3) + 1;
+    for (let dy = 0; dy < hh; dy++) for (let dx = 0; dx < ww; dx++) {
+      const corner = (dx === 0 || dx === ww - 1) && (dy === 0 || dy === hh - 1);
+      if (corner && ww > 2 && hh > 2) continue;
+      const edge = dx === 0 || dy === 0 || dx === ww - 1 || dy === hh - 1;
+      if (edge && r() < 0.18) continue; // chipped, uneven edges
+      const x = (x0 + dx) % 16, y = y0 + dy;
+      let c: string;
+      if (dy === 0 || dx === 0) c = '#a3a3a6';
+      else if (dy === hh - 1 || dx === ww - 1) c = '#57575a';
+      else c = TONES[Math.max(0, Math.min(3, tone + (r() < 0.25 ? -1 : r() < 0.15 ? 1 : 0)))];
+      grid[y * 16 + x] = c;
+    }
+  }
+  return { size: 16, px: grid };
 };
+
+/** Wooden planks: four boards with seams and grain. */
+export const planks = (dark = false) => {
+  const r = rng(dark ? 41 : 40);
+  const P = dark ? ['#5a3f24', '#654829', '#70512f', '#7b5a35'] : ['#8f6b3c', '#9c7743', '#a8824b', '#b48d53'];
+  const seamCol = [3, 11, 7, 14].map((c) => (c + Math.floor(r() * 2)) % 16);
+  const grain = Array.from({ length: 16 }, () => Array.from({ length: 16 }, () => r()));
+  return make(dark ? 41 : 40, (x, y) => {
+    const board = Math.floor(y / 4), row = y % 4;
+    if (row === 3) return dark ? '#3d2a18' : '#6b4f2b';
+    if (x === seamCol[board]) return dark ? '#46301c' : '#77592f';
+    if (row === 0) return P[3];
+    const g = grain[y][x];
+    return g < 0.15 ? P[0] : g < 0.55 ? P[1] : P[2];
+  });
+};
+
+export const sand = () => make(16, crisp(16, ['#c9b27b', '#d4bd86', '#dcc690', '#e4cf9b'], 0.4));
 
 export const logSide = () => {
   const r = rng(17);
-  // vertical bark with long streaks rather than per-pixel noise
-  const col = Array.from({ length: 16 }, (_, x) => (x % 4 === 1 ? '#3f2b1a' : r() < 0.5 ? '#5a4029' : '#4f3823'));
-  return make(18, (x, y, r2) => (r2() < 0.06 && x % 4 !== 1 ? '#45301e' : col[x]));
+  const P = ['#3f2d1b', '#4d3822', '#5b432a', '#6a4f32'];
+  const col = Array.from({ length: 16 }, () => 1 + Math.floor(r() * 3));
+  return make(18, (x, y, r2) => {
+    // vertical bark ridges with short dark furrows
+    if (x % 5 === 2 && r2() < 0.7) return P[0];
+    const v = col[x] + (r2() < 0.15 ? -1 : r2() < 0.1 ? 1 : 0);
+    return P[Math.max(0, Math.min(3, v))];
+  });
 };
 
-export const logTop = () => make(19, (x, y) => {
+export const logTop = () => make(19, (x, y, r) => {
   const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
-  if (d > 6.5) return '#4f3823';
-  return Math.floor(d) % 3 === 0 ? '#9a7748' : '#ad8a58';
+  if (d > 6.5) return r() < 0.5 ? '#4d3822' : '#5b432a';
+  const ring = Math.floor(d);
+  return ring % 2 === 0 ? (r() < 0.15 ? '#9c7a4a' : '#a8875a') : (r() < 0.15 ? '#b39366' : '#bc9c6c');
 });
 
 export const leaves = () => {
-  const f = tones(20, ['#25521e', '#2e6126', '#3a7130']);
+  const f = crisp(20, ['#1f4d16', '#2a5f1e', '#356f26', '#41802f'], 0.55);
   const holes = smoothNoise(25, 2);
-  return make(20, (x, y) => (holes(x, y) < 0.18 ? null : f(x, y)));
+  const r = rng(26);
+  return make(20, (x, y) => (holes(x, y) < 0.22 || r() < 0.06 ? null : f(x, y)));
+};
+
+/** Lava: hot swirls from a pair of interfering waves. */
+export const lava = () => {
+  const P = ['#b93a0c', '#d4500e', '#e86a12', '#f58b1d', '#fbb03b', '#ffd86a'];
+  const r = rng(27);
+  return make(27, (x, y) => {
+    const a = (x / 16) * Math.PI * 2, b = (y / 16) * Math.PI * 2;
+    const v = (Math.sin(a * 2 + Math.sin(b) * 1.5) + Math.cos(b * 2 + Math.sin(a * 2) * 1.2)) / 4 + 0.5;
+    return shade(P, v * 0.9 + r() * 0.12);
+  });
 };
 
 export const moon = () => make(21, (x, y, r) => {
@@ -113,25 +185,6 @@ export const darkBricks = () => {
   if (y % 4 === 0 || bx === 0) return r() < 0.8 ? '#383844' : '#34343f';
   return f(x, y);
   });
-};
-
-/** Lighter stone bricks used for the forge in the 3D scene. */
-export const forgeBricks = () => {
-  const f = tones(26, ['#45454f', '#4d4d58', '#565661']);
-  return make(26, (x, y) => {
-    const row = Math.floor(y / 4);
-    const bx = (x + (row % 2) * 4) % 8;
-    if (y % 4 === 3 || bx === 7) return '#26262d';
-    if (y % 4 === 0 || bx === 0) return '#62626e';
-    return f(x, y);
-  });
-};
-
-/** Glowing lava, scrolled slowly in the 3D scene. */
-export const lava = () => {
-  const f = tones(27, ['#c2410c', '#ea580c', '#f59e0b'], 0.4, 0.6);
-  const hot = smoothNoise(28, 2);
-  return make(27, (x, y) => (hot(x, y) > 0.8 ? '#fbbf24' : f(x, y)));
 };
 
 /** Rough dark stone for header/footer bars. */
