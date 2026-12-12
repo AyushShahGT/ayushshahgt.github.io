@@ -4,7 +4,7 @@ A static personal website built with [Astro](https://astro.build), with a hand-d
 
 - **Home** (`/`): a game-style title screen with your name, bio and menu buttons over a slowly spinning cube panorama made from six of your own in-game screenshots (`public/panorama/`, shown by `src/lib/panorama.ts`).
 - **Advancements** (`/advancements/`): a branching tree of milestones. Drag to pan and scroll to zoom on desktop. On phones it turns into a vertical list. Click any square for details.
-- **Resume** (`/resume/`): a plain, readable resume. A PDF download is linked in the header and footer of every page.
+- **Resume** (`/resume/`): shows the resume exactly as the PDF looks, with Open and Download buttons. A PDF download is also linked in the header and footer of every page.
 
 ## Run it locally
 
@@ -23,8 +23,8 @@ npm run preview   # serves dist/ to check the production build
 | --- | --- |
 | Name, bio, email, GitHub and LinkedIn links | `src/data/site.json` |
 | Advancement nodes | `src/data/advancements.json` |
-| Resume page text | `src/pages/resume.astro` |
 | Resume PDF | `public/resume.pdf` (replace the file and keep the same name) |
+| Resume page preview | `public/resume-preview.png`, page 1 of the PDF as an image. After replacing the PDF, regenerate it with `pdftoppm -png -r 200 -singlefile public/resume.pdf public/resume-preview` |
 | Images for nodes | `public/images/` |
 | Pixel icons | `src/lib/icons.ts` |
 | Colours and fonts | `src/styles/global.css` |
