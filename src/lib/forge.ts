@@ -171,7 +171,7 @@ export function buildForge(
   const sGeo = new THREE.BufferGeometry();
   sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
   const sparks = new THREE.Points(sGeo, new THREE.PointsMaterial({
-    color: 0xffc860, size: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
+    color: 0xffc860, size: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
   }));
   sparks.frustumCulled = false;
   scene.add(sparks);

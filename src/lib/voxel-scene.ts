@@ -153,9 +153,17 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   }
 
   // ---------- Meshes ----------
-  const box = new THREE.BoxGeometry(1, 1, 1);
+  // Classic voxel face shading: tops brightest, then the two side axes, bottoms darkest.
+  const FACE = [0.62, 0.62, 1.0, 0.45, 0.8, 0.8]; // +x, -x, +y, -y, +z, -z
+  const shaded = (geo: THREE.BoxGeometry) => {
+    const n = geo.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const f = FACE[Math.floor(i / 4)]; col.set([f, f, f], i * 3); }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return geo;
+  };
+  const box = shaded(new THREE.BoxGeometry(1, 1, 1));
   const lam = (t: T.Tex, extra: Partial<THREE.MeshLambertMaterialParameters> = {}) =>
-    new THREE.MeshLambertMaterial({ map: canvasTex(t), ...extra });
+    new THREE.MeshLambertMaterial({ map: canvasTex(t), vertexColors: true, ...extra });
   const lavaTex = canvasTex(T.lava());
   lavaTex.wrapS = lavaTex.wrapT = THREE.RepeatWrapping;
   const gSide = lam(T.grassSide()), gTop = lam(T.grassTop()), dirtM = lam(T.dirt());
@@ -167,18 +175,18 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
     sand: lam(T.sand()),
     log: [logS, logS, logT, logT, logS, logS],
     leaves: lam(T.leaves(), { alphaTest: 0.5, side: THREE.DoubleSide }),
-    water: new THREE.MeshLambertMaterial({ color: 0x2a4fa8, transparent: true, opacity: 0.72, emissive: 0x0a1a40 }),
+    water: new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x2a4fa8, transparent: true, opacity: 0.72, emissive: 0x0a1a40 }),
     cobble: lam(T.cobble()),
     planks: lam(T.planks()),
     roof: lam(T.planks(true)),
-    lava: new THREE.MeshBasicMaterial({ map: lavaTex }),
+    lava: new THREE.MeshBasicMaterial({ map: lavaTex, vertexColors: true }),
   };
   const off = new THREE.Vector3(-N / 2, 0, -N / 2);
   const m4 = new THREE.Matrix4();
   for (const [type, list] of Object.entries(blocks)) {
     if (!list.length) continue;
-    const geo = type === 'water' ? new THREE.BoxGeometry(1, 0.9, 1).translate(0, -0.05, 0)
-      : type === 'lava' ? new THREE.BoxGeometry(1, 0.8, 1).translate(0, -0.1, 0) : box;
+    const geo = type === 'water' ? shaded(new THREE.BoxGeometry(1, 0.9, 1).translate(0, -0.05, 0))
+      : type === 'lava' ? shaded(new THREE.BoxGeometry(1, 0.8, 1).translate(0, -0.1, 0)) : box;
     const mesh = new THREE.InstancedMesh(geo, mats[type], list.length);
     list.forEach(([x, y, z], i) => mesh.setMatrixAt(i, m4.makeTranslation(x + off.x, y, z + off.z)));
     scene.add(mesh);
@@ -245,6 +253,19 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
   starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
   scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false })));
 
+  // ---------- Blocky clouds ----------
+  const cloudNoise = makeNoise(4242);
+  const CW = 4, CG = 60;
+  const cloudCells: [number, number][] = [];
+  for (let j = 0; j < CG; j++) for (let i = 0; i < CG; i++) if (cloudNoise(i * 1.6, j * 1.6) > 0.62) cloudCells.push([i, j]);
+  const clouds = new THREE.InstancedMesh(
+    shaded(new THREE.BoxGeometry(CW, 1.2, CW)),
+    new THREE.MeshBasicMaterial({ color: 0x8d93ad, vertexColors: true, transparent: true, opacity: 0.55, fog: false, depthWrite: false }),
+    cloudCells.length,
+  );
+  cloudCells.forEach(([i, j], k) => clouds.setMatrixAt(k, m4.makeTranslation((i - CG / 2) * CW, 0, (j - CG / 2) * CW)));
+  scene.add(clouds);
+
   // ---------- Loop ----------
   const resize = () => {
     const w = canvas.clientWidth, hgt = canvas.clientHeight;
@@ -270,6 +291,7 @@ export function startVoxelNight(canvas: HTMLCanvasElement, opts: { reducedMotion
     const dt = Math.min(0.05, t - lastT); lastT = t;
     lavaTex.offset.set(t * 0.01, t * 0.035);
     forge.update(t, dt);
+    clouds.position.set(((t * 0.3) % 120) - 60, camY + 26, 0);
     camera.position.set(0, camY, 0);
     look.set(Math.cos(a) * 10, camY - 1.1, Math.sin(a) * 10);
     camera.lookAt(look);
