@@ -132,8 +132,11 @@ const invData = about.inventory.map((it) => ({ ...it, photos: (it.photos ?? []).
     card.classList.remove('open'); document.documentElement.classList.remove('sheet-lock'); opener?.focus();
   };
   $('.c-close').addEventListener('click', closeSheet);
+  const travelTotal = data.filter((d) => d.category === 'Travel').length;
   const select = (i: number) => {
     cur = i; idx = 0;
+    const it = data[i];
+    if (it.category === 'Travel') setTimeout(() => dispatchEvent(new CustomEvent('delight:seen', { detail: { group: 'travel', key: it.name, total: travelTotal } })), 50);
     items.forEach((x) => x.classList.toggle('sel', Number(x.dataset.i) === i));
     render();
   };

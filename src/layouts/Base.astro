@@ -50,7 +50,7 @@ const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
     <style is:inline set:html={texCss}></style>
     <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
   </head>
-  <body class={bare ? '' : 'has-hotbar'}>
+  <body class={bare ? '' : 'has-hotbar'} data-base={url('/')}>
     <a class="visually-hidden" href="#main">Skip to content</a>
     {!bare && (
     <header class="site-header">
@@ -62,6 +62,9 @@ const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
         <nav class="site-nav" aria-label="Main">
           {nav.map((n) => <a href={n.href} aria-current={isCurrent(n.href) ? 'page' : undefined}>{n.label}</a>)}
         </nav>
+        <button class="sound-toggle" type="button" data-sound-toggle aria-pressed="false" title="Click sounds">
+          <PixelIcon name="note" size={16} /> <span class="sound-label">Sound</span> <span class="sound-state">Off</span>
+        </button>
         <a class="btn btn-gold header-cta" href={url('/resume.pdf')} download>
           <PixelIcon name="scroll" size={20} /> Resume PDF
         </a>
@@ -71,6 +74,11 @@ const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
     <main id="main" class={fullBleed ? 'full' : ''}>
       <slot />
     </main>
+    {bare && (
+      <button class="sound-toggle floating" type="button" data-sound-toggle aria-pressed="false" title="Click sounds">
+        <PixelIcon name="note" size={16} /> <span class="sound-label">Sound</span> <span class="sound-state">Off</span>
+      </button>
+    )}
     {!bare && (
     <nav class="hotbar" aria-label="Main">
       {nav.map((n) => (
@@ -93,5 +101,8 @@ const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
       </div>
     </footer>
     )}
+    <script>
+      import '../lib/delights';
+    </script>
   </body>
 </html>

@@ -113,3 +113,11 @@ Take six screenshots from one spot with the HUD hidden and FOV 90: facing north,
 ## Art and fonts
 
 The home page panorama is made from your own screenshots. Every icon, frame and background texture elsewhere on the site is original, drawn in this repo with CSS and SVG rectangles. The heading font is [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), an open-source font (SIL Open Font License) bundled through `@fontsource/pixelify-sans`. Body text uses your system font for readability.
+
+## Small delights
+
+`src/lib/delights.ts` adds three extras on every page:
+
+- **Click sounds**, off by default. Visitors turn them on with the "Sound" toggle in the header (or the top-right corner on the home page). The sounds are generated in the browser, so there are no audio files.
+- **Advancement toasts** for site milestones: first visit, visiting every page, opening the resume PDF, and opening every trip on the About page. Progress is saved in the visitor's browser (localStorage).
+- **An easter egg:** type the Konami code (↑ ↑ ↓ ↓ ← → ← → B A), or tap the name on the home page 7 times.
