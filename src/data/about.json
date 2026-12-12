@@ -1,32 +1,208 @@
 {
-  "_help": "Everything on the About page comes from this file. Set placeholder to false once it's filled in, to hide the yellow notice. icon can be any name in src/lib/icons.ts. avatar is a path under public/ (e.g. /images/avatar.png) or empty for the pixel figure.",
+  "_help": "Everything on the About page comes from this file. Set placeholder to false once the bio and stats are final, to hide the yellow notice. icon can be any name in src/lib/icons.ts. avatar and photo src are paths under public/ (e.g. /images/about/x.jpg); avatar empty shows the pixel figure. An inventory item can have any number of photos (flip through them), each with a caption and an optional date.",
   "placeholder": true,
   "avatar": "",
   "class": "Mathematician",
-  "level": "[Year]",
+  "level": "Level 19",
   "bio": "[Placeholder] Two or three sentences about you outside of work: where you're from, what you do for fun, what you're curious about lately.",
   "stats": [
-    { "label": "Math", "value": 8 },
-    { "label": "Coding", "value": 7 },
-    { "label": "Trading", "value": 6 },
-    { "label": "Chess", "value": 6 },
-    { "label": "[Stat]", "value": 5 },
-    { "label": "[Stat]", "value": 4 }
+    {
+      "label": "Math",
+      "value": 8
+    },
+    {
+      "label": "Coding",
+      "value": 7
+    },
+    {
+      "label": "Trading",
+      "value": 6
+    },
+    {
+      "label": "Chess",
+      "value": 6
+    },
+    {
+      "label": "[Stat]",
+      "value": 5
+    },
+    {
+      "label": "[Stat]",
+      "value": 4
+    }
   ],
   "currently": [
-    { "label": "Reading", "icon": "book", "value": "[Book title]" },
-    { "label": "Listening to", "icon": "note", "value": "[Album or artist]" },
-    { "label": "Playing", "icon": "gamepad", "value": "[Game]" },
-    { "label": "Building", "icon": "hammer", "value": "[Side project]" }
+    {
+      "label": "Right now",
+      "icon": "book",
+      "value": "Studying for finals"
+    }
   ],
   "inventory": [
-    { "name": "[Hobby]", "category": "Hobby", "icon": "star", "note": "[One line about it]" },
-    { "name": "Chess", "category": "Hobby", "icon": "trophy", "note": "[Placeholder] Rated 1800. Favorite opening?" },
-    { "name": "[Favorite book]", "category": "Book", "icon": "book", "note": "[Why you like it]" },
-    { "name": "[Favorite artist]", "category": "Music", "icon": "note", "note": "[A song to start with]" },
-    { "name": "[Favorite food]", "category": "Food", "icon": "apple", "note": "[Where to get the best one]" },
-    { "name": "[Favorite game]", "category": "Game", "icon": "gamepad", "note": "[One line about it]" },
-    { "name": "[Something you love]", "category": "Other", "icon": "heart", "note": "[One line about it]" },
-    { "name": "[Place]", "category": "Place", "icon": "house", "note": "[Hometown or favorite city]" }
+    {
+      "name": "Guatemala",
+      "category": "Travel",
+      "icon": "flag_gt",
+      "note": "",
+      "photos": [
+        {
+          "src": "/images/about/guatemala-fuego.jpg",
+          "caption": "Volcán de Fuego erupting, seen from Acatenango",
+          "date": ""
+        },
+        {
+          "src": "/images/about/guatemala-lake.jpg",
+          "caption": "Lake Atitlán",
+          "date": ""
+        }
+      ]
+    },
+    {
+      "name": "Japan",
+      "category": "Travel",
+      "icon": "flag_jp",
+      "note": "",
+      "photos": [
+        {
+          "src": "/images/about/japan-matcha-tokyo.jpg",
+          "caption": "Matcha soft-serve over Tokyo",
+          "date": ""
+        },
+        {
+          "src": "/images/about/japan-kimono.jpg",
+          "caption": "In a kimono",
+          "date": ""
+        },
+        {
+          "src": "/images/about/japan-nara-deer.jpg",
+          "caption": "With the deer in Nara",
+          "date": ""
+        },
+        {
+          "src": "/images/about/japan-osaka.jpg",
+          "caption": "Dotonbori, Osaka, at night",
+          "date": ""
+        },
+        {
+          "src": "/images/about/japan-gorge.jpg",
+          "caption": "At a gorge with a friend",
+          "date": ""
+        },
+        {
+          "src": "/images/about/japan-village.jpg",
+          "caption": "Shirakawa-go",
+          "date": ""
+        }
+      ]
+    },
+    {
+      "name": "India",
+      "category": "Travel",
+      "icon": "flag_in",
+      "note": "",
+      "photos": [
+        {
+          "src": "/images/about/india-moon.jpg",
+          "caption": "Full moon over the Rann of Kutch",
+          "date": ""
+        },
+        {
+          "src": "/images/about/india-temple.jpg",
+          "caption": "A temple in Gujarat",
+          "date": ""
+        },
+        {
+          "src": "/images/about/india-statue-of-unity.jpg",
+          "caption": "Statue of Unity",
+          "date": ""
+        }
+      ]
+    },
+    {
+      "name": "Canada",
+      "category": "Travel",
+      "icon": "flag_ca",
+      "note": "",
+      "photos": [
+        {
+          "src": "/images/about/canada-lake-louise.jpg",
+          "caption": "Lake Louise",
+          "date": ""
+        },
+        {
+          "src": "/images/about/canada-banff-summit.jpg",
+          "caption": "Sulphur Mountain, Banff",
+          "date": ""
+        },
+        {
+          "src": "/images/about/canada-falls.jpg",
+          "caption": "Athabasca Falls",
+          "date": ""
+        }
+      ]
+    },
+    {
+      "name": "Costa Rica",
+      "category": "Travel",
+      "icon": "flag_cr",
+      "note": "Photos coming soon.",
+      "photos": []
+    },
+    {
+      "name": "Sports",
+      "category": "Hobby",
+      "icon": "ball",
+      "note": "Soccer, tennis and ping pong.",
+      "photos": []
+    },
+    {
+      "name": "Cooking",
+      "category": "Hobby",
+      "icon": "pan",
+      "note": "",
+      "photos": [
+        {
+          "src": "/images/about/cooking-pasta.jpg",
+          "caption": "Pasta I made",
+          "date": ""
+        }
+      ]
+    },
+    {
+      "name": "Trumpet",
+      "category": "Music",
+      "icon": "trumpet",
+      "note": "Played trumpet in high school. Photo coming soon.",
+      "photos": []
+    },
+    {
+      "name": "Karate",
+      "category": "Martial arts",
+      "icon": "belt",
+      "note": "Black belt.",
+      "photos": []
+    }
+  ],
+  "favorites": [
+    {
+      "label": "Artists",
+      "value": "Kendrick Lamar, Kanye West, Frank Sinatra"
+    },
+    {
+      "label": "Album",
+      "value": "good kid, m.A.A.d city"
+    },
+    {
+      "label": "Show",
+      "value": "Attack on Titan"
+    },
+    {
+      "label": "Movie",
+      "value": "Inception"
+    },
+    {
+      "label": "Food",
+      "value": "Palak paneer"
+    }
   ]
 }

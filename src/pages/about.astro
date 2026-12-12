@@ -11,11 +11,12 @@ const COLS = 9;
 const slots = Math.max(COLS * 3, Math.ceil(about.inventory.length / COLS) * COLS);
 const inventory = Array.from({ length: slots }, (_, i) => about.inventory[i] ?? null);
 const avatar = about.avatar ? url(about.avatar) : '';
+const invData = about.inventory.map((it) => ({ ...it, photos: (it.photos ?? []).map((ph) => ({ ...ph, src: url(ph.src) })) }));
 ---
 <Base title="About" description={`About ${site.name}`}>
   <div class="container">
     {about.placeholder && (
-      <p class="notice">Placeholder content. Edit <code>src/data/about.json</code> to fill this page in.</p>
+      <p class="notice">The bio and stats are still placeholders. Edit <code>src/data/about.json</code> to change anything here.</p>
     )}
     <div class="window">
       <div class="titlebar"><h1 class="title">Character</h1></div>
@@ -34,6 +35,12 @@ const avatar = about.avatar ? url(about.avatar) : '';
           <div class="panel">
             <h3>Bio</h3>
             <p class="bio">{about.bio}</p>
+          </div>
+          <div class="panel">
+            <h3>Favorites</h3>
+            <dl class="favs">
+              {about.favorites.map((f) => (<><dt>{f.label}</dt><dd>{f.value}</dd></>))}
+            </dl>
           </div>
           <div class="panel">
             <h3>Stats</h3>
@@ -68,18 +75,28 @@ const avatar = about.avatar ? url(about.avatar) : '';
             <h3>Inventory</h3>
             <div class="grid" role="list">
               {inventory.map((it, i) => it ? (
-                <button class="slot item" role="listitem" type="button" data-i={i}
-                  data-name={it.name} data-cat={it.category} data-note={it.note} aria-label={`${it.category}: ${it.name}`}>
+                <button class="slot item" role="listitem" type="button" data-i={i} aria-label={`${it.category}: ${it.name}`}>
                   <PixelIcon name={it.icon} size={36} />
                   <span class="tip"><b>{it.name}</b><em>{it.category}</em></span>
                 </button>
               ) : <span class="slot empty" role="listitem" aria-hidden="true" />)}
             </div>
-            <div class="detail" aria-live="polite">
-              <p class="d-name">Pick an item</p>
-              <p class="d-cat"></p>
-              <p class="d-note">Hover or tap a slot to see what it is.</p>
+            <div class="card" aria-live="polite">
+              <div class="photo">
+                <img class="c-img" alt="" hidden />
+                <p class="c-none">Photo coming soon</p>
+                <button class="nav-btn prev" type="button" aria-label="Previous photo">&lt;</button>
+                <button class="nav-btn next" type="button" aria-label="Next photo">&gt;</button>
+                <span class="c-count"></span>
+              </div>
+              <div class="c-body">
+                <p class="c-name"></p>
+                <p class="c-cat"></p>
+                <p class="c-cap"></p>
+                <p class="c-date"></p>
+              </div>
             </div>
+            <script type="application/json" id="inv-data" set:html={JSON.stringify(invData)}></script>
           </div>
         </section>
       </div>
@@ -88,20 +105,40 @@ const avatar = about.avatar ? url(about.avatar) : '';
 </Base>
 
 <script>
+  type Photo = { src: string; caption: string; date?: string };
+  type Item = { name: string; category: string; note?: string; photos: Photo[] };
+  const data: Item[] = JSON.parse(document.getElementById('inv-data')!.textContent || '[]');
   const items = document.querySelectorAll<HTMLButtonElement>('.grid .item');
-  const name = document.querySelector('.d-name')!, cat = document.querySelector('.d-cat')!, note = document.querySelector('.d-note')!;
-  const show = (b: HTMLButtonElement) => {
-    items.forEach((x) => x.classList.toggle('sel', x === b));
-    name.textContent = b.dataset.name ?? '';
-    cat.textContent = b.dataset.cat ?? '';
-    note.textContent = b.dataset.note ?? '';
+  const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
+  const img = $<HTMLImageElement>('.c-img'), none = $('.c-none'), count = $('.c-count');
+  const prev = $<HTMLButtonElement>('.prev'), next = $<HTMLButtonElement>('.next');
+  const nameEl = $('.c-name'), catEl = $('.c-cat'), capEl = $('.c-cap'), dateEl = $('.c-date');
+  let cur = 0, idx = 0;
+  const render = () => {
+    const it = data[cur]; const ph = it.photos[idx];
+    nameEl.textContent = it.name; catEl.textContent = it.category;
+    img.parentElement!.classList.toggle('empty', !ph);
+    if (ph) { img.src = ph.src; img.alt = ph.caption; img.hidden = false; none.hidden = true; }
+    else { img.hidden = true; img.removeAttribute('src'); none.hidden = false; }
+    capEl.textContent = ph ? ph.caption : (it.note ?? '');
+    dateEl.textContent = ph?.date ?? '';
+    const many = it.photos.length > 1;
+    prev.hidden = next.hidden = !many;
+    count.textContent = many ? `${idx + 1} / ${it.photos.length}` : '';
   };
-  items.forEach((b) => {
-    b.addEventListener('click', () => show(b));
-    b.addEventListener('mouseenter', () => show(b));
-    b.addEventListener('focus', () => show(b));
+  const select = (i: number) => {
+    cur = i; idx = 0;
+    items.forEach((x) => x.classList.toggle('sel', Number(x.dataset.i) === i));
+    render();
+  };
+  items.forEach((b) => b.addEventListener('click', () => select(Number(b.dataset.i))));
+  prev.addEventListener('click', () => { const n = data[cur].photos.length; idx = (idx - 1 + n) % n; render(); });
+  next.addEventListener('click', () => { const n = data[cur].photos.length; idx = (idx + 1) % n; render(); });
+  document.addEventListener('keydown', (e) => {
+    if (!data[cur] || data[cur].photos.length < 2) return;
+    if (e.key === 'ArrowLeft') prev.click(); else if (e.key === 'ArrowRight') next.click();
   });
-  if (items[0]) show(items[0]);
+  select(0);
 </script>
 
 <style>
@@ -168,13 +205,39 @@ const avatar = about.avatar ? url(about.avatar) : '';
   .tip em { font-style: normal; color: #b483ff; font-size: 0.8rem; }
   .item:hover .tip { display: block; }
 
-  .detail { margin-top: 12px; min-height: 5.2rem; padding: 10px 12px; background: #8b8b8b; box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff; color: #fff; }
-  .detail p { margin: 0; }
-  .d-name { font-family: var(--font-pixel); font-size: 1.1rem; text-shadow: 2px 2px 0 #3f3f3f; }
-  .d-cat { font-family: var(--font-pixel); color: #ecdcff; text-shadow: 2px 2px 0 #3f3f3f; font-size: 0.9rem; }
-  .d-note { margin-top: 0.3rem !important; color: #fff; text-shadow: 1px 1px 0 #3f3f3f; }
+  .favs { margin: 0; display: grid; grid-template-columns: 5.5rem 1fr; gap: 6px 12px; }
+  .favs dt { font-family: var(--font-pixel); color: #3a3a46; }
+  .favs dd { margin: 0; font-weight: 600; }
+
+  .card {
+    margin-top: 12px; background: #1b0f2a; border: 3px solid #3b1f6b; outline: 3px solid #000; color: #fff;
+  }
+  .photo { position: relative; height: 340px; background: #0d0814; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .photo.empty { height: 120px; }
+  .c-img { max-width: 100%; max-height: 340px; object-fit: contain; display: block; }
+  .c-img[hidden] { display: none; }
+  .c-none { margin: 0; font-family: var(--font-pixel); color: #8a7aa8; }
+  .c-none[hidden] { display: none; }
+  .nav-btn {
+    position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px;
+    font-family: var(--font-pixel); font-size: 1.3rem; color: #fff; cursor: pointer;
+    background: #6b6b6b; border: 3px solid #000; box-shadow: inset 3px 3px 0 #9a9a9a, inset -3px -3px 0 #3a3a3a;
+  }
+  .nav-btn:hover { background: #7f86c9; }
+  .nav-btn[hidden] { display: none; }
+  .prev { left: 8px; } .next { right: 8px; }
+  .c-count { position: absolute; right: 8px; bottom: 6px; font-family: var(--font-pixel); font-size: 0.85rem; text-shadow: 2px 2px 0 #000; }
+  .c-body { padding: 10px 14px 12px; }
+  .c-body p { margin: 0; }
+  .c-name { font-family: var(--font-pixel); font-size: 1.2rem; }
+  .c-cat { font-family: var(--font-pixel); color: #b483ff; font-size: 0.9rem; }
+  .c-cap { margin-top: 0.35rem !important; line-height: 1.45; }
+  .c-date { color: #b4b1bf; font-size: 0.9rem; }
+  .c-date:empty { display: none; }
 
   @media (max-width: 820px) {
+    .photo { height: 260px; }
+    .c-img { max-height: 260px; }
     .sheet { grid-template-columns: 1fr; }
     .grid { gap: 3px; }
     .currently li { grid-template-columns: auto 1fr; }
