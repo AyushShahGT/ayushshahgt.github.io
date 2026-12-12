@@ -1,36 +1,10 @@
 {
-  "_help": "Everything on the About page comes from this file. Set placeholder to false once the bio and stats are final, to hide the yellow notice. icon can be any name in src/lib/icons.ts. avatar and photo src are paths under public/ (e.g. /images/about/x.jpg); avatar empty shows the pixel figure. An inventory item can have any number of photos (flip through them), each with a caption and an optional date. Optional \"slot\" (0-based) pins an item to a grid position; later items follow it.",
-  "placeholder": true,
-  "avatar": "",
+  "_help": "Everything on the About page comes from this file. Set placeholder to true to show a yellow 'work in progress' notice. icon can be any name in src/lib/icons.ts. avatar and photo src are paths under public/ (e.g. /images/about/x.jpg); avatar empty shows the pixel figure. An inventory item can have any number of photos (flip through them), each with a caption and an optional date. Optional \"slot\" (0-based) pins an item to a grid position; later items follow it.",
+  "placeholder": false,
+  "avatar": "/images/about/avatar.jpg",
   "class": "Mathematician",
   "level": "Level 19",
-  "bio": "[Placeholder] Two or three sentences about you outside of work: where you're from, what you do for fun, what you're curious about lately.",
-  "stats": [
-    {
-      "label": "Math",
-      "value": 8
-    },
-    {
-      "label": "Coding",
-      "value": 7
-    },
-    {
-      "label": "Trading",
-      "value": 6
-    },
-    {
-      "label": "Chess",
-      "value": 6
-    },
-    {
-      "label": "[Stat]",
-      "value": 5
-    },
-    {
-      "label": "[Stat]",
-      "value": 4
-    }
-  ],
+  "bio": "Math student, problem solver and occasional volcano climber. I'm happiest outdoors or around a table with good friends and good food.",
   "currently": [
     {
       "label": "Right now",
@@ -85,7 +59,7 @@
         },
         {
           "src": "/images/about/japan-gorge.jpg",
-          "caption": "At a gorge with a friend",
+          "caption": "Kurobe Gorge with a friend",
           "date": ""
         },
         {
@@ -108,7 +82,7 @@
         },
         {
           "src": "/images/about/india-temple.jpg",
-          "caption": "A temple in Gujarat",
+          "caption": "Temple at Poicha",
           "date": ""
         },
         {
@@ -154,12 +128,12 @@
         },
         {
           "src": "/images/about/costa-rica-blue-falls.jpg",
-          "caption": "Río Celeste waterfall",
+          "caption": "A turquoise waterfall in the rainforest",
           "date": ""
         },
         {
           "src": "/images/about/costa-rica-jungle-falls.jpg",
-          "caption": "A waterfall in the jungle",
+          "caption": "La Celestial",
           "date": ""
         }
       ]
@@ -212,7 +186,7 @@
       "name": "Trumpet",
       "category": "Music",
       "icon": "trumpet",
-      "note": "Played trumpet in high school. Photo coming soon.",
+      "note": "Played trumpet in high school.",
       "photos": []
     },
     {

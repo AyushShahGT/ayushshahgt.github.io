@@ -24,7 +24,7 @@ const invData = about.inventory.map((it) => ({ ...it, photos: (it.photos ?? []).
 <Base title="About" description={`About ${site.name}`}>
   <div class="container">
     {about.placeholder && (
-      <p class="notice">The bio and stats are still placeholders. Edit <code>src/data/about.json</code> to change anything here.</p>
+      <p class="notice">This page is a work in progress. Edit <code>src/data/about.json</code> to change anything here.</p>
     )}
     <div class="window">
       <div class="titlebar"><h1 class="title">Character</h1></div>
@@ -51,23 +51,6 @@ const invData = about.inventory.map((it) => ({ ...it, photos: (it.photos ?? []).
             </dl>
           </div>
           <div class="panel">
-            <h3>Stats</h3>
-            <ul class="stats">
-              {about.stats.map((s) => (
-                <li>
-                  <span class="stat-label">{s.label}</span>
-                  <span class="bar" role="meter" aria-valuemin="0" aria-valuemax="10" aria-valuenow={s.value} aria-label={s.label}>
-                    {Array.from({ length: 10 }, (_, i) => <i class={i < s.value ? 'on' : ''} />)}
-                  </span>
-                  <span class="stat-val">{s.value}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section class="col right" aria-label="Interests">
-          <div class="panel">
             <h3>Currently</h3>
             <ul class="currently">
               {about.currently.map((c) => (
@@ -79,6 +62,9 @@ const invData = about.inventory.map((it) => ({ ...it, photos: (it.photos ?? []).
               ))}
             </ul>
           </div>
+        </section>
+
+        <section class="col right" aria-label="Interests">
           <div class="panel">
             <h3>Inventory</h3>
             <div class="grid" role="list">
@@ -92,8 +78,7 @@ const invData = about.inventory.map((it) => ({ ...it, photos: (it.photos ?? []).
             <div class="card" aria-live="polite">
               <div class="photo">
                 <img class="c-img" alt="" hidden />
-                <p class="c-none">Photo coming soon</p>
-                <button class="nav-btn prev" type="button" aria-label="Previous photo">&lt;</button>
+                                <button class="nav-btn prev" type="button" aria-label="Previous photo">&lt;</button>
                 <button class="nav-btn next" type="button" aria-label="Next photo">&gt;</button>
                 <span class="c-count"></span>
               </div>
@@ -118,16 +103,16 @@ const invData = about.inventory.map((it) => ({ ...it, photos: (it.photos ?? []).
   const data: Item[] = JSON.parse(document.getElementById('inv-data')!.textContent || '[]');
   const items = document.querySelectorAll<HTMLButtonElement>('.grid .item');
   const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
-  const img = $<HTMLImageElement>('.c-img'), none = $('.c-none'), count = $('.c-count');
+  const img = $<HTMLImageElement>('.c-img'), count = $('.c-count');
   const prev = $<HTMLButtonElement>('.prev'), next = $<HTMLButtonElement>('.next');
   const nameEl = $('.c-name'), catEl = $('.c-cat'), capEl = $('.c-cap'), dateEl = $('.c-date');
   let cur = 0, idx = 0;
   const render = () => {
     const it = data[cur]; const ph = it.photos[idx];
     nameEl.textContent = it.name; catEl.textContent = it.category;
-    img.parentElement!.classList.toggle('empty', !ph);
-    if (ph) { img.src = ph.src; img.alt = ph.caption; img.hidden = false; none.hidden = true; }
-    else { img.hidden = true; img.removeAttribute('src'); none.hidden = false; }
+    img.parentElement!.hidden = !ph;
+    if (ph) { img.src = ph.src; img.alt = ph.caption; img.hidden = false; }
+    else { img.hidden = true; img.removeAttribute('src'); }
     capEl.textContent = ph ? ph.caption : (it.note ?? '');
     dateEl.textContent = ph?.date ?? '';
     const many = it.photos.length > 1;
@@ -182,12 +167,6 @@ const invData = about.inventory.map((it) => ({ ...it, photos: (it.photos ?? []).
   .lvl { margin: 0.2rem 0 0; font-family: var(--font-pixel); color: #3c8f3a; }
   .bio { margin: 0; line-height: 1.55; }
 
-  .stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .stats li { display: grid; grid-template-columns: 6.5rem 1fr 1.5rem; align-items: center; gap: 10px; font-family: var(--font-pixel); }
-  .bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
-  .bar i { height: 14px; background: #8b8b8b; box-shadow: inset 2px 2px 0 #555; }
-  .bar i.on { background: #6fcf57; box-shadow: inset -2px -2px 0 #3c8f3a, inset 2px 2px 0 #a8f08a; }
-  .stat-val { text-align: right; }
 
   .currently { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .currently li { display: grid; grid-template-columns: auto 8rem 1fr; align-items: center; gap: 12px; }
@@ -221,11 +200,9 @@ const invData = about.inventory.map((it) => ({ ...it, photos: (it.photos ?? []).
     margin-top: 12px; background: #1b0f2a; border: 3px solid #3b1f6b; outline: 3px solid #000; color: #fff;
   }
   .photo { position: relative; height: 340px; background: #0d0814; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  .photo.empty { height: 120px; }
+  .photo[hidden] { display: none; }
   .c-img { max-width: 100%; max-height: 340px; object-fit: contain; display: block; }
   .c-img[hidden] { display: none; }
-  .c-none { margin: 0; font-family: var(--font-pixel); color: #8a7aa8; }
-  .c-none[hidden] { display: none; }
   .nav-btn {
     position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px;
     font-family: var(--font-pixel); font-size: 1.3rem; color: #fff; cursor: pointer;
