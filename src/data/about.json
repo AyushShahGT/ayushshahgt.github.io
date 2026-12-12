@@ -1,5 +1,5 @@
 {
-  "_help": "Everything on the About page comes from this file. Set placeholder to false once the bio and stats are final, to hide the yellow notice. icon can be any name in src/lib/icons.ts. avatar and photo src are paths under public/ (e.g. /images/about/x.jpg); avatar empty shows the pixel figure. An inventory item can have any number of photos (flip through them), each with a caption and an optional date.",
+  "_help": "Everything on the About page comes from this file. Set placeholder to false once the bio and stats are final, to hide the yellow notice. icon can be any name in src/lib/icons.ts. avatar and photo src are paths under public/ (e.g. /images/about/x.jpg); avatar empty shows the pixel figure. An inventory item can have any number of photos (flip through them), each with a caption and an optional date. Optional \"slot\" (0-based) pins an item to a grid position; later items follow it.",
   "placeholder": true,
   "avatar": "",
   "class": "Mathematician",
@@ -145,15 +145,55 @@
       "name": "Costa Rica",
       "category": "Travel",
       "icon": "flag_cr",
-      "note": "Photos coming soon.",
-      "photos": []
+      "note": "",
+      "photos": [
+        {
+          "src": "/images/about/costa-rica-monkey.jpg",
+          "caption": "A white-faced capuchin on the trail",
+          "date": ""
+        },
+        {
+          "src": "/images/about/costa-rica-blue-falls.jpg",
+          "caption": "Río Celeste waterfall",
+          "date": ""
+        },
+        {
+          "src": "/images/about/costa-rica-jungle-falls.jpg",
+          "caption": "A waterfall in the jungle",
+          "date": ""
+        }
+      ]
+    },
+    {
+      "name": "France",
+      "category": "Travel",
+      "icon": "flag_fr",
+      "note": "",
+      "photos": [
+        {
+          "src": "/images/about/france-eiffel.jpg",
+          "caption": "The Eiffel Tower from the Seine",
+          "date": ""
+        },
+        {
+          "src": "/images/about/france-cathedral.jpg",
+          "caption": "Bayeux Cathedral",
+          "date": ""
+        },
+        {
+          "src": "/images/about/france-stained-glass.jpg",
+          "caption": "Stained glass inside the cathedral",
+          "date": ""
+        }
+      ]
     },
     {
       "name": "Sports",
       "category": "Hobby",
       "icon": "ball",
       "note": "Soccer, tennis and ping pong.",
-      "photos": []
+      "photos": [],
+      "slot": 9
     },
     {
       "name": "Cooking",

@@ -8,8 +8,16 @@ import about from '../data/about.json';
 import { url } from '../lib/url';
 
 const COLS = 9;
-const slots = Math.max(COLS * 3, Math.ceil(about.inventory.length / COLS) * COLS);
-const inventory = Array.from({ length: slots }, (_, i) => about.inventory[i] ?? null);
+// Place items in order; an item with "slot" jumps to that grid position.
+type Inv = (typeof about.inventory)[number] & { slot?: number };
+const bySlot = new Map<number, Inv & { idx: number }>();
+let pos = 0;
+(about.inventory as Inv[]).forEach((item, idx) => {
+  if (typeof item.slot === 'number' && item.slot > pos) pos = item.slot;
+  bySlot.set(pos++, { ...item, idx });
+});
+const slots = Math.max(COLS * 3, Math.ceil(pos / COLS) * COLS);
+const inventory = Array.from({ length: slots }, (_, i) => bySlot.get(i) ?? null);
 const avatar = about.avatar ? url(about.avatar) : '';
 const invData = about.inventory.map((it) => ({ ...it, photos: (it.photos ?? []).map((ph) => ({ ...ph, src: url(ph.src) })) }));
 ---
@@ -75,7 +83,7 @@ const invData = about.inventory.map((it) => ({ ...it, photos: (it.photos ?? []).
             <h3>Inventory</h3>
             <div class="grid" role="list">
               {inventory.map((it, i) => it ? (
-                <button class="slot item" role="listitem" type="button" data-i={i} aria-label={`${it.category}: ${it.name}`}>
+                <button class="slot item" role="listitem" type="button" data-i={it.idx} aria-label={`${it.category}: ${it.name}`}>
                   <PixelIcon name={it.icon} size={36} />
                   <span class="tip"><b>{it.name}</b><em>{it.category}</em></span>
                 </button>
