@@ -2,7 +2,7 @@
 
 A static personal website built with [Astro](https://astro.build), with a hand-drawn pixel-art look. All art is drawn in CSS or small SVGs in this repo. It has three pages:
 
-- **Home** (`/`): a game-style title screen with your name, bio and menu buttons over a slowly spinning 3D voxel world at night (three.js, `src/lib/voxel-scene.ts`). All block textures are generated in `src/lib/textures.ts`.
+- **Home** (`/`): a game-style title screen with your name, bio and menu buttons over a slowly spinning cube panorama made from six of your own in-game screenshots (`public/panorama/`, shown by `src/lib/panorama.ts`).
 - **Advancements** (`/advancements/`): a branching tree of milestones. Drag to pan and scroll to zoom on desktop. On phones it turns into a vertical list. Click any square for details.
 - **Resume** (`/resume/`): a plain, readable resume. A PDF download is linked in the header and footer of every page.
 
@@ -95,6 +95,19 @@ Every internal link goes through the `url()` helper in `src/lib/url.ts`, so it p
 
 To use your own domain, set it up under **Settings → Pages → Custom domain**, then add two repository variables under **Settings → Secrets and variables → Actions → Variables**: `SITE_URL` set to `https://yourdomain.com` and `BASE_PATH` set to `/`.
 
+## Changing the panorama
+
+Take six screenshots from one spot with the HUD hidden and FOV 90: facing north, east, south and west, then straight up and straight down. Crop each to a centred square, then save them in `public/panorama/` as JPGs named by direction:
+
+| File | View |
+| --- | --- |
+| `nz.jpg` | north |
+| `nx.jpg` | east |
+| `pz.jpg` | south |
+| `px.jpg` | west |
+| `py.jpg` | up |
+| `ny.jpg` | down |
+
 ## Art and fonts
 
-Every icon, the landscape, the frames and the background pattern are original, drawn in this repo with CSS and SVG rectangles. The heading font is [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), an open-source font (SIL Open Font License) bundled through `@fontsource/pixelify-sans`. Body text uses your system font for readability.
+The home page panorama is made from your own screenshots. Every icon, frame and background texture elsewhere on the site is original, drawn in this repo with CSS and SVG rectangles. The heading font is [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), an open-source font (SIL Open Font License) bundled through `@fontsource/pixelify-sans`. Body text uses your system font for readability.

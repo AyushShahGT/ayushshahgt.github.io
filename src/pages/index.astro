@@ -2,7 +2,7 @@
 // Title-screen home page: spinning 3D panorama behind a big title and a menu.
 import '@fontsource/rubik/800.css';
 import Base from '../layouts/Base.astro';
-import VoxelNight from '../components/VoxelNight.astro';
+import Panorama from '../components/Panorama.astro';
 import site from '../data/site.json';
 import { url } from '../lib/url';
 import { loadTree } from '../lib/advancements';
@@ -12,7 +12,7 @@ const unlocked = nodes.filter((n) => !n.locked).length;
 ---
 <Base bare fullBleed>
   <section class="title-screen">
-    <VoxelNight />
+    <Panorama />
     <div class="center">
       <h1 class="logo" data-text={site.name}>{site.name}</h1>
       <p class="bio">{site.bio}</p>
