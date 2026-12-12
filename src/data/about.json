@@ -166,7 +166,13 @@
       "category": "Hobby",
       "icon": "ball",
       "note": "Soccer, tennis and ping pong.",
-      "photos": [],
+      "photos": [
+        {
+          "src": "/images/about/sports-soccer.jpg",
+          "caption": "At a soccer match. I play soccer, tennis and ping pong.",
+          "date": ""
+        }
+      ],
       "slot": 9
     },
     {
@@ -187,14 +193,13 @@
       "category": "Music",
       "icon": "trumpet",
       "note": "Played trumpet in high school.",
-      "photos": []
-    },
-    {
-      "name": "Karate",
-      "category": "Martial arts",
-      "icon": "belt",
-      "note": "Black belt.",
-      "photos": []
+      "photos": [
+        {
+          "src": "/images/about/trumpet.jpg",
+          "caption": "Playing trumpet in a jazz combo in high school",
+          "date": ""
+        }
+      ]
     }
   ],
   "favorites": [
