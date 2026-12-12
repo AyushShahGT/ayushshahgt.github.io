@@ -1,17 +1,93 @@
 // Slowly spinning cube panorama (title-screen style) using three.js.
+// A small shader adds life to the still screenshots: grass and wheat sway in
+// the wind, stars twinkle, and torch-lit areas flicker.
 import * as THREE from 'three';
+
+const vertexShader = /* glsl */ `
+  varying vec3 vDir;
+  void main() {
+    vDir = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const fragmentShader = /* glsl */ `
+  uniform samplerCube map;
+  uniform float time;
+  uniform float motion;
+  varying vec3 vDir;
+
+  // three.js mirrors x when sampling cube maps as backgrounds; do the same.
+  vec3 samp(vec3 d) { return textureCube(map, vec3(-d.x, d.y, d.z)).rgb; }
+  float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+  float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+
+  // Green or yellow plants below the horizon.
+  float plantMask(vec3 c, vec3 d) {
+    float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+    float sat = (mx - mn) / (mx + 1e-3);
+    float hue = step(c.b * 1.2, c.g) * step(c.r * 0.4, c.g);
+    return hue * smoothstep(0.22, 0.42, sat) * smoothstep(0.06, 0.16, mx) * smoothstep(0.02, -0.2, d.y);
+  }
+
+  void main() {
+    vec3 d = normalize(vDir);
+    vec3 c = samp(d);
+
+    // --- swaying grass and wheat ---
+    float m = plantMask(c, d);
+    if (m > 0.0 && motion > 0.0) {
+      vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), d));
+      float gust = 0.6 + 0.4 * sin(time * 0.35 + d.x * 2.0);
+      float wave = sin(time * 1.7 + d.x * 9.0 + d.z * 7.0) + 0.45 * sin(time * 2.9 + d.x * 23.0 - d.z * 17.0);
+      float amt = wave * 0.006 * gust * m * (0.35 + clamp(-d.y, 0.0, 1.0));
+      vec3 d2 = normalize(d + side * amt + vec3(0.0, abs(amt) * 0.25, 0.0));
+      vec3 c2 = samp(d2);
+      c = mix(c, c2, max(m, plantMask(c2, d2)));
+    }
+
+    // --- twinkling stars: small points brighter than their surroundings ---
+    if (d.y > 0.05) {
+      float e = 0.006;
+      vec3 t1 = normalize(cross(d, vec3(0.0, 1.0, 0.0)));
+      vec3 t2 = cross(d, t1);
+      float around = 0.25 * (lum(samp(normalize(d + t1 * e))) + lum(samp(normalize(d - t1 * e)))
+                           + lum(samp(normalize(d + t2 * e))) + lum(samp(normalize(d - t2 * e))));
+      float star = smoothstep(0.12, 0.3, lum(c) - around);
+      float h = hash(floor(d * 300.0));
+      float tw = 0.55 + 0.45 * sin(time * (1.5 + h * 3.0) + h * 40.0);
+      c = mix(c, c * mix(1.0, tw, motion), star);
+    }
+
+    // --- flickering torchlight: warm, orange, bright pixels ---
+    float warm = smoothstep(0.35, 0.6, c.r) * step(c.g * 1.2, c.r) * step(c.b * 2.2, c.r);
+    float h2 = hash(floor(d * 60.0));
+    float fl = 1.0 + motion * 0.09 * (sin(time * 9.0 + h2 * 20.0) * sin(time * 5.3 + h2 * 7.0) + 0.5 * sin(time * 17.0 + h2 * 3.0));
+    c *= mix(1.0, fl, warm);
+
+    gl_FragColor = vec4(c, 1.0);
+  }
+`;
 
 export function startPanorama(canvas: HTMLCanvasElement, base: string, reducedMotion: boolean) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 10);
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 20);
+  camera.rotation.order = 'YXZ';
 
   const tex = new THREE.CubeTextureLoader()
     .setPath(base)
     .load(['px.jpg', 'nx.jpg', 'py.jpg', 'ny.jpg', 'pz.jpg', 'nz.jpg'], () => render(performance.now()));
-  tex.colorSpace = THREE.SRGBColorSpace;
-  scene.background = tex;
+  // Raw sRGB in, raw sRGB out: the shader works on the screenshot colours directly.
+  tex.colorSpace = THREE.NoColorSpace;
+
+  const uniforms = { map: { value: tex }, time: { value: 0 }, motion: { value: reducedMotion ? 0 : 1 } };
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(10, 96, 64),
+    new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: THREE.BackSide, depthWrite: false }),
+  );
+  scene.add(sky);
 
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -25,18 +101,18 @@ export function startPanorama(canvas: HTMLCanvasElement, base: string, reducedMo
   const t0 = performance.now();
   const START = 0; // start facing north (-z), toward the smithy
   const render = (now: number) => {
-    const t = reducedMotion ? 0 : (now - t0) / 1000;
-    camera.rotation.order = 'YXZ';
-    camera.rotation.y = START - t * 0.04;           // slow turn, about 2.6 minutes per circle
-    camera.rotation.x = 0.06 + Math.sin(t * 0.15) * 0.03; // look slightly up, with a gentle sway
+    const t = (now - t0) / 1000;
+    uniforms.time.value = t;
+    const spin = reducedMotion ? 0 : t;
+    camera.rotation.y = START - spin * 0.04;                 // slow turn, about 2.6 minutes per circle
+    camera.rotation.x = 0.06 + Math.sin(spin * 0.15) * 0.03; // look slightly up, with a gentle sway
     renderer.render(scene, camera);
   };
 
-  let running = !reducedMotion;
+  let running = true;
   const loop = (now: number) => { render(now); if (running) requestAnimationFrame(loop); };
-  if (running) requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
   const setRunning = (on: boolean) => {
-    if (reducedMotion) return;
     if (on && !running) { running = true; requestAnimationFrame(loop); }
     running = on;
   };
