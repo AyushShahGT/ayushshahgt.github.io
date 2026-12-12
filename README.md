@@ -60,7 +60,7 @@ Every node lives in `src/data/advancements.json`, inside the `"nodes"` list. The
 | `links` | no | A list of `{ "label": "...", "url": "..." }` shown as buttons in the panel. |
 | `images` | no | A list of `{ "src": "...", "alt": "..." }`. Put image files in `public/images/` and write the path as `/images/name.png`. |
 
-Children appear in the order they are listed in the file. The direct children of the root are the main branches (Research, Quant and Building in the placeholder data), so adding a new branch is just a new node with `"parent": "start"`.
+Children appear in the order they are listed in the file. The direct children of the root are the main branches (Research, Projects & Competitions, Programs), so adding a new branch is just a new node whose parent is the root id (`georgia-tech`).
 
 If something is wrong, such as a duplicate `id`, a `parent` that doesn't exist or an unknown icon, `npm run build` stops with a message that names the node.
 
