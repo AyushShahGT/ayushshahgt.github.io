@@ -1,6 +1,5 @@
 ---
-// Plain, readable resume. Edit the text below directly, and replace
-// public/resume.pdf with your real PDF (keep the same file name).
+// Plain, readable resume. Keep this text in step with public/resume.pdf.
 import Base from '../layouts/Base.astro';
 import site from '../data/site.json';
 import { url } from '../lib/url';
@@ -13,8 +12,7 @@ import { url } from '../lib/url';
           <h1>{site.name}</h1>
           <p class="contact">
             <a href={`mailto:${site.email}`}>{site.email}</a>{' · '}
-            <a href={site.github}>GitHub</a>{' · '}
-            <a href={site.linkedin}>LinkedIn</a>
+            <a href={site.linkedin}>linkedin.com/in/ayushshah0128</a>
           </p>
         </div>
         <a class="btn btn-gold" href={url('/resume.pdf')} download>Download PDF</a>
@@ -23,39 +21,76 @@ import { url } from '../lib/url';
       <section>
         <h2>Education</h2>
         <div class="item">
-          <div class="row"><strong>B.S. in Placeholder Studies</strong><span>2021 – 2025</span></div>
-          <div>Example University · GPA 3.9 / 4.0</div>
+          <div class="row"><strong>Georgia Institute of Technology</strong><span>Atlanta, GA</span></div>
+          <div class="row"><span class="plain">B.S. in Mathematics, minor in Computing &amp; Intelligence · GPA 4.0</span><span>Expected May 2028</span></div>
+          <div><em>Honors:</em> 1st of 400+ students in SIG Discovery Day Fermi-estimation competition (Dec. 2025)</div>
+          <div><em>Activities:</em> Trading @ GT · GT Club Math · Chess Club (rated 1800)</div>
         </div>
       </section>
 
       <section>
         <h2>Experience</h2>
         <div class="item">
-          <div class="row"><strong>Research Assistant, Example Lab</strong><span>2021 – Present</span></div>
+          <div class="row"><strong>Diffusion Posterior Sampling Research, Fridovich-Keil Lab</strong><span>Aug. 2026 – Present</span></div>
+          <div class="row"><span class="plain">Undergraduate Researcher (advised by Ben Burns)</span><span>Atlanta, GA</span></div>
           <ul>
-            <li>Placeholder: describe what you did and what changed because of it.</li>
-            <li>Placeholder: a second, specific accomplishment with a number in it.</li>
+            <li>Benchmarking diffusion posterior samplers (DPS, ΠGDM, TMPD) for Bayesian inverse problems in Python/PyTorch, running GPU experiments that compare each method on shared tasks</li>
+            <li>Built an evaluation setup that scores each sampler against analytically computed ground-truth posteriors, measuring how likelihood approximations distort the distribution it recovers</li>
+            <li>Applying probability and stochastic processes (Markov transition kernels, Monte Carlo convergence, SDEs) to diagnose where and why samplers fail</li>
           </ul>
         </div>
         <div class="item">
-          <div class="row"><strong>Software Intern, Example Co.</strong><span>Summer 2023</span></div>
+          <div class="row"><strong>NSF IRES: Real-Time Crystal Growth Simulator</strong><span>June 2026 – July 2026</span></div>
+          <div class="row"><span class="plain">Undergraduate Researcher, Univ. of Tokyo (Igarashi Lab)</span><span>Tokyo, Japan</span></div>
           <ul>
-            <li>Placeholder: shipped a feature used by N people.</li>
+            <li>Built real-time numerical simulations of two crystal-growth models (a cellular automaton and a Kobayashi phase-field PDE system) with explicit finite-difference schemes, powering 5 interactive growth engines</li>
+            <li>Achieved 10–30x speedups by restricting computation to active-region bounding boxes and using dynamic-resolution rendering; added LLM-based natural-language control and presented the system to the lab</li>
+          </ul>
+        </div>
+        <div class="item">
+          <div class="row"><strong>Jane Street Capital</strong><span>June 2025 – Aug. 2025</span></div>
+          <div class="row"><span class="plain">Academy of Math and Programming Scholar</span><span>New York City, NY</span></div>
+          <ul>
+            <li>Selected as 1 of 79 scholars nationally; studied advanced combinatorics, number theory, and algorithmic programming under IMO coaches and researchers</li>
+            <li>Placed 4th of ~40 teams in a simulated electronic trading competition, iterating on Python strategies that used volume-weighted average pricing and statistical-arbitrage detection to optimize PnL</li>
           </ul>
         </div>
       </section>
 
       <section>
-        <h2>Projects</h2>
+        <h2>Projects &amp; Competitions</h2>
         <div class="item">
-          <div class="row"><strong>Backtesting Engine</strong><span>2022</span></div>
-          <div>Placeholder: a short line about the project and the tools used.</div>
+          <div class="row"><strong>Promptly AI Interface · HackGT</strong><span>Fall 2025</span></div>
+          <ul>
+            <li>Built a desktop agent that views the screen, finds interface elements with YOLO and OCR, and uses LLM APIs to turn natural-language requests into mouse and keyboard actions</li>
+            <li>Engineered the vision pipeline and a real-time action-streaming layer over WebSockets (Electron, React, Flask), cutting inference latency by 60%</li>
+          </ul>
         </div>
+        <div class="item">
+          <div class="row"><strong>Encore · HackGT</strong><span>Fall 2026</span></div>
+          <ul>
+            <li>Built a preference-learning ranking engine in Python (NumPy/SciPy) that infers a user’s concert preferences from a few pairwise comparisons and actively selects the most informative comparison to ask next</li>
+            <li>Matched users with similar tastes by combining rank correlation on shared items with similarity of learned preference weights</li>
+          </ul>
+        </div>
+        <div class="item">
+          <div class="row"><strong>Cornell Trading Competition</strong><span>Fall 2025</span></div>
+          <ul>
+            <li>Led a 4-member team building automated Python trading systems across equities, derivatives, and simulated live markets; built fair-value estimates for dice-based contracts and traded the mispricings, finishing top-5 of ~35 teams</li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Trading Programs</h2>
+        <p>SIG Discovery Day (2025) · Flow Traders Ascent (2026) · Bracebridge Winternship (2027) · Jane Street IN FOCUS (2027)</p>
       </section>
 
       <section>
         <h2>Skills</h2>
-        <p>Python, TypeScript, SQL, statistics, probability, machine learning, Astro.</p>
+        <p><strong>Languages &amp; Tools:</strong> Python, Java, JavaScript/TypeScript, SQL, PyTorch, NumPy, SciPy, Pandas, Git, React, Flask</p>
+        <p><strong>Methods:</strong> Diffusion models, Bayesian inference, Monte Carlo methods, SDEs, finite-difference PDE solvers</p>
+        <p><strong>Coursework:</strong> Linear Algebra, Probability &amp; Stochastic Processes, Data Structures &amp; Algorithms, Combinatorics</p>
       </section>
     </article>
   </div>
@@ -76,6 +111,8 @@ import { url } from '../lib/url';
   .item { margin-bottom: 1rem; }
   .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
   .row span { color: #5b5868; }
+  .row span.plain { color: inherit; font-style: italic; }
+  section p { margin: 0.25rem 0; }
   ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
   @media (max-width: 560px) { .paper { padding: 1.25rem; } }
   @media print {

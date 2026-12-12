@@ -1,0 +1,65 @@
+---
+// Readable list of every advancement, grouped by branch (desktop "List" view).
+import PixelIcon from './PixelIcon.astro';
+import type { TreeNode } from '../lib/advancements';
+interface Props { root: TreeNode }
+const { root } = Astro.props;
+const flatten = (n: TreeNode): TreeNode[] => [n, ...n.children.flatMap(flatten)];
+const groups = root.children.map((b) => ({ branch: b, items: b.children.flatMap(flatten) }));
+---
+<div class="listview">
+  <article class="card root-card" data-id={root.id} data-search={root.search}>
+    <span class="card-icon"><PixelIcon name={root.icon ?? 'star'} size={32} /></span>
+    <div class="card-body">
+      <div class="card-head"><h3>{root.title}</h3><span class="card-date">{root.date}</span></div>
+      {root.description && <p>{root.description}</p>}
+    </div>
+  </article>
+  {groups.map(({ branch, items }) => (
+    <section class="group" style={`--c:${branch.branchColor}`}>
+      <h2 class="group-title" data-id={branch.id} data-search={branch.search}>
+        <PixelIcon name={branch.icon ?? 'star'} size={28} /> {branch.title}
+        <span class="group-desc">{branch.description}</span>
+      </h2>
+      {items.map((n) => (
+        <article class:list={['card', { locked: n.locked }]} data-id={n.id} data-search={n.search}>
+          <span class="card-icon"><PixelIcon name={n.locked ? 'lock' : n.icon ?? 'star'} size={32} /></span>
+          <div class="card-body">
+            <div class="card-head">
+              <h3>{n.title}</h3>
+              <span class="card-date">{n.locked ? `Coming soon · ${n.date}` : n.date}</span>
+            </div>
+            {n.description && <p>{n.description}</p>}
+            {n.links && n.links.length > 0 && (
+              <p class="card-links">{n.links.map((l) => <a href={l.url}>{l.label}</a>)}</p>
+            )}
+          </div>
+        </article>
+      ))}
+    </section>
+  ))}
+</div>
+
+<style>
+  .listview { height: 100%; overflow: auto; padding: 1.25rem 1.5rem 2rem; background: rgba(12, 12, 16, 0.82); }
+  .group { margin-top: 1.5rem; }
+  .group-title {
+    display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0 0 0.6rem; padding-bottom: 0.4rem;
+    font-size: 1.35rem; color: var(--c); border-bottom: 4px solid var(--c);
+  }
+  .group-desc { font-family: var(--font-body); font-weight: 400; font-size: 0.95rem; color: var(--muted); text-shadow: none; }
+  .card {
+    display: flex; gap: 1rem; align-items: flex-start; margin: 0.6rem 0; padding: 0.8rem 1rem;
+    background: #1f1f27; border: 4px solid #000; box-shadow: inset 4px 0 0 var(--c, var(--gold)), inset -3px -3px 0 rgba(0, 0, 0, 0.35);
+  }
+  .root-card { --c: var(--gold); }
+  .card.locked { background: #18181d; color: #a5a2b0; box-shadow: inset 4px 0 0 #55555f; }
+  .card.locked .card-icon :global(svg) { filter: grayscale(1) brightness(0.7); }
+  .card-icon { line-height: 0; padding: 6px; background: #2b2b33; border: 3px solid #000; flex: none; }
+  .card-body { flex: 1; min-width: 0; }
+  .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; align-items: baseline; }
+  h3 { margin: 0; font-size: 1.15rem; text-shadow: 2px 2px 0 #000; }
+  .card-date { font-family: var(--font-pixel); color: var(--muted); font-size: 0.9rem; }
+  .card p { margin: 0.35rem 0 0; line-height: 1.55; }
+  .card-links a { margin-right: 1rem; }
+</style>

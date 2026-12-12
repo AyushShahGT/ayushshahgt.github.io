@@ -2,133 +2,134 @@
   "_help": "Each node needs a unique id and the id of its parent (the root has parent null). See README.md > Adding advancements for every field.",
   "nodes": [
     {
-      "id": "start",
+      "id": "georgia-tech",
       "parent": null,
-      "title": "Hello, World",
-      "description": "Where it all began. Wrote my first program and never really stopped.",
-      "date": "2015",
-      "icon": "house",
+      "title": "Georgia Tech",
+      "description": "B.S. in Mathematics with a minor in Computing & Intelligence. GPA 4.0. Activities: Trading @ GT, GT Club Math, Chess Club (rated 1800).",
+      "date": "Expected May 2028",
+      "icon": "book",
       "status": "unlocked"
     },
 
     {
       "id": "research",
-      "parent": "start",
+      "parent": "georgia-tech",
       "title": "Research",
-      "description": "Asking careful questions and trying to answer them properly.",
-      "date": "2021",
+      "description": "Numerical simulation and probabilistic machine learning.",
+      "date": "2026",
       "icon": "flask",
       "status": "unlocked",
       "color": "#5fb4ff"
     },
     {
-      "id": "first-lab",
+      "id": "crystal-growth",
       "parent": "research",
-      "title": "Joined a Lab",
-      "description": "Placeholder: joined an undergraduate research group and learned how real experiments get run.",
-      "date": "Sep 2021",
-      "icon": "book",
-      "status": "unlocked",
-      "links": [{ "label": "Lab website", "url": "https://example.com" }]
+      "title": "Crystal Growth Sim",
+      "description": "NSF IRES undergraduate researcher at the University of Tokyo (Igarashi Lab). Built real-time simulations of two crystal-growth models, a cellular automaton and a Kobayashi phase-field PDE system, using explicit finite-difference schemes to power 5 interactive growth engines. Got 10–30x speedups by restricting computation to active-region bounding boxes and using dynamic-resolution rendering, added LLM-based natural-language control, and presented the system to the lab.",
+      "date": "Jun – Jul 2026 · Tokyo",
+      "icon": "gear",
+      "status": "unlocked"
     },
     {
-      "id": "first-paper",
-      "parent": "first-lab",
-      "title": "First Paper",
-      "description": "Placeholder: co-authored a workshop paper. Replace this with the real title and venue.",
-      "date": "May 2023",
+      "id": "diffusion-research",
+      "parent": "crystal-growth",
+      "title": "Diffusion Sampling",
+      "description": "Undergraduate researcher in the Fridovich-Keil Lab, advised by Ben Burns. Benchmarking diffusion posterior samplers (DPS, ΠGDM, TMPD) for Bayesian inverse problems in Python/PyTorch, with an evaluation setup that scores each sampler against analytically computed ground-truth posteriors. Using Markov transition kernels, Monte Carlo convergence and SDEs to diagnose where and why samplers fail.",
+      "date": "Aug 2026 – Present",
       "icon": "scroll",
-      "status": "unlocked",
-      "links": [
-        { "label": "PDF", "url": "https://example.com/paper.pdf" },
-        { "label": "Code", "url": "https://github.com/" }
-      ],
-      "images": [{ "src": "/images/sample-figure.svg", "alt": "A placeholder figure from the paper" }]
-    },
-    {
-      "id": "conference-talk",
-      "parent": "first-paper",
-      "title": "Main Stage",
-      "description": "Present work at a major conference.",
-      "date": "",
-      "icon": "trophy",
-      "status": "locked"
-    },
-    {
-      "id": "reading-group",
-      "parent": "research",
-      "title": "Reading Group",
-      "description": "Placeholder: started a weekly paper reading group with friends.",
-      "date": "Jan 2022",
-      "icon": "book",
       "status": "unlocked"
     },
 
     {
       "id": "quant",
-      "parent": "start",
+      "parent": "georgia-tech",
       "title": "Quant",
-      "description": "Probability, markets, and the art of being less wrong with numbers.",
-      "date": "2022",
+      "description": "Probability, markets and trading competitions.",
+      "date": "2025",
       "icon": "chart",
       "status": "unlocked",
       "color": "#7ddc5a"
     },
     {
-      "id": "first-backtest",
+      "id": "jane-street-amp",
       "parent": "quant",
-      "title": "First Backtest",
-      "description": "Placeholder: built a small backtesting engine and learned why look-ahead bias is everyone's first bug.",
-      "date": "Mar 2022",
-      "icon": "dice",
-      "status": "unlocked",
-      "links": [{ "label": "Repo", "url": "https://github.com/" }]
+      "title": "Jane Street AMP",
+      "description": "Academy of Math and Programming scholar in New York, 1 of 79 selected nationally. Studied advanced combinatorics, number theory and algorithmic programming under IMO coaches and researchers. Placed 4th of ~40 teams in a simulated electronic trading competition with Python strategies using VWAP and statistical-arbitrage detection.",
+      "date": "Jun – Aug 2025",
+      "icon": "book",
+      "status": "unlocked"
     },
     {
-      "id": "competition",
-      "parent": "first-backtest",
-      "title": "Trading Competition",
-      "description": "Placeholder: placed in a university trading competition.",
-      "date": "Nov 2023",
+      "id": "cornell-trading",
+      "parent": "jane-street-amp",
+      "title": "Cornell Trading",
+      "description": "Led a 4-person team building automated Python trading systems across equities, derivatives and simulated live markets. Built fair-value estimates for dice-based contracts and traded the mispricings, finishing top 5 of ~35 teams.",
+      "date": "Fall 2025",
+      "icon": "dice",
+      "status": "unlocked"
+    },
+    {
+      "id": "sig-discovery",
+      "parent": "jane-street-amp",
+      "title": "SIG Discovery Day",
+      "description": "1st of 400+ students in the Fermi-estimation competition at SIG Discovery Day.",
+      "date": "Dec 2025",
       "icon": "trophy",
       "status": "unlocked"
     },
     {
-      "id": "quant-internship",
-      "parent": "competition",
-      "title": "On the Desk",
-      "description": "Land a quant internship.",
-      "date": "",
+      "id": "flow-traders",
+      "parent": "sig-discovery",
+      "title": "Flow Traders Ascent",
+      "description": "Selected for the Flow Traders Ascent program.",
+      "date": "2026",
       "icon": "coin",
+      "status": "unlocked"
+    },
+    {
+      "id": "bracebridge",
+      "parent": "flow-traders",
+      "title": "Bracebridge",
+      "description": "Bracebridge Winternship.",
+      "date": "2027",
+      "icon": "coin",
+      "status": "locked"
+    },
+    {
+      "id": "jane-street-in-focus",
+      "parent": "flow-traders",
+      "title": "JS IN FOCUS",
+      "description": "Jane Street IN FOCUS program.",
+      "date": "2027",
+      "icon": "star",
       "status": "locked"
     },
 
     {
       "id": "building",
-      "parent": "start",
+      "parent": "georgia-tech",
       "title": "Building",
-      "description": "Making things that people (sometimes just me) actually use.",
-      "date": "2019",
+      "description": "Hackathon projects and tools.",
+      "date": "2025",
       "icon": "hammer",
       "status": "unlocked",
       "color": "#ffb347"
     },
     {
-      "id": "first-app",
+      "id": "promptly",
       "parent": "building",
-      "title": "Shipped It",
-      "description": "Placeholder: launched my first web app and got ten real users.",
-      "date": "Aug 2020",
+      "title": "Promptly",
+      "description": "HackGT project: a desktop agent that views the screen, finds interface elements with YOLO and OCR, and uses LLM APIs to turn natural-language requests into mouse and keyboard actions. Engineered the vision pipeline and a real-time action-streaming layer over WebSockets (Electron, React, Flask), cutting inference latency by 60%.",
+      "date": "HackGT · Fall 2025",
       "icon": "gear",
-      "status": "unlocked",
-      "links": [{ "label": "Live site", "url": "https://example.com" }]
+      "status": "unlocked"
     },
     {
-      "id": "hackathon",
-      "parent": "first-app",
-      "title": "Hackathon Win",
-      "description": "Placeholder: won a weekend hackathon with a team of three.",
-      "date": "Feb 2022",
+      "id": "encore",
+      "parent": "promptly",
+      "title": "Encore",
+      "description": "HackGT project: a preference-learning ranking engine in Python (NumPy/SciPy) that infers a user's concert preferences from a few pairwise comparisons and actively picks the most informative comparison to ask next. Matches users with similar tastes using rank correlation on shared items and similarity of learned preference weights.",
+      "date": "HackGT · Fall 2026",
       "icon": "star",
       "status": "unlocked"
     },
@@ -136,19 +137,10 @@
       "id": "this-site",
       "parent": "building",
       "title": "This Website",
-      "description": "Built this site with Astro and hand-drawn pixel art.",
+      "description": "Built with Astro and three.js: a spinning panorama title screen and this advancements tree.",
       "date": "Dec 2026",
       "icon": "house",
       "status": "unlocked"
-    },
-    {
-      "id": "open-source",
-      "parent": "this-site",
-      "title": "Open Source",
-      "description": "Maintain a project other people depend on.",
-      "date": "",
-      "icon": "gear",
-      "status": "locked"
     }
   ]
 }

@@ -24,14 +24,18 @@ export type TreeNode = RawNode & {
   children: TreeNode[];
   branchColor: string;
   locked: boolean;
+  /** Title of the top-level branch this node belongs to (empty for the root). */
+  branch: string;
+  /** Lower-case text used by the search box. */
+  search: string;
 };
 
 // Default accent colours for top-level branches without a "color" field.
 const BRANCH_COLORS = ['#5fb4ff', '#7ddc5a', '#ffb347', '#b483ff', '#ff7a8a', '#4ad6c8'];
 
 // Layout spacing in pixels (the tree reads left to right).
-export const COL_GAP = 170;
-export const ROW_GAP = 96;
+export const COL_GAP = 200;
+export const ROW_GAP = 116;
 export const NODE_SIZE = 64;
 export const PAD = 60;
 
@@ -54,7 +58,7 @@ export function loadTree() {
       fail(`node "${n.id}" uses unknown icon "${n.icon}". Available: ${Object.keys(ICONS).join(', ')}`);
     byId.set(n.id, {
       ...n,
-      depth: 0, x: 0, y: 0, children: [], branchColor: '#ffd84a',
+      depth: 0, x: 0, y: 0, children: [], branchColor: '#ffd84a', branch: '', search: '',
       locked: n.status === 'locked',
     });
   }
@@ -72,15 +76,18 @@ export function loadTree() {
 
   // Depth + branch colour, and detect nodes that never connect to the root.
   const seen = new Set<string>();
-  const walk = (n: TreeNode, depth: number, color: string) => {
+  const walk = (n: TreeNode, depth: number, color: string, branch: string) => {
     seen.add(n.id);
     n.depth = depth;
     n.branchColor = n.color ?? color;
+    n.branch = depth === 1 ? n.title : branch;
+    n.search = [n.title, n.description, n.date, n.branch, n.locked ? 'locked coming soon' : '']
+      .join(' ').toLowerCase();
     n.children.forEach((c, i) =>
-      walk(c, depth + 1, depth === 0 ? c.color ?? BRANCH_COLORS[i % BRANCH_COLORS.length] : n.branchColor),
+      walk(c, depth + 1, depth === 0 ? c.color ?? BRANCH_COLORS[i % BRANCH_COLORS.length] : n.branchColor, n.branch),
     );
   };
-  walk(root, 0, root.color ?? '#ffd84a');
+  walk(root, 0, root.color ?? '#ffd84a', '');
   const orphan = [...byId.keys()].find((id) => !seen.has(id));
   if (orphan) fail(`node "${orphan}" is part of a loop and never reaches the root`);
 

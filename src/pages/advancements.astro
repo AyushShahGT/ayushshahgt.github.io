@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import PixelIcon from '../components/PixelIcon.astro';
 import AdvList from '../components/AdvList.astro';
+import AdvListView from '../components/AdvListView.astro';
 import { loadTree, NODE_SIZE } from '../lib/advancements';
 
 const { root, nodes, width, height, panelData } = loadTree();
@@ -25,8 +26,15 @@ const edges = nodes.flatMap((p) =>
     <div class="window desktop-only">
     <div class="titlebar">
       <span class="pixel title">Advancements</span>
-      <span class="hint">Drag to pan · scroll to zoom · hover for names · click for details</span>
-      <div class="controls" role="group" aria-label="Zoom controls">
+      <div class="search">
+        <input id="adv-search" type="search" placeholder="Search (e.g. Python, trading, Tokyo)" aria-label="Search advancements" autocomplete="off" />
+        <span id="adv-count" class="count" aria-live="polite"></span>
+      </div>
+      <div class="views" role="group" aria-label="View">
+        <button type="button" class="btn view-btn" data-view="tree" aria-pressed="true">Tree</button>
+        <button type="button" class="btn view-btn" data-view="list" aria-pressed="false">List</button>
+      </div>
+      <div class="controls tree-only" role="group" aria-label="Zoom controls">
         <button type="button" class="btn" data-zoom="in" aria-label="Zoom in">+</button>
         <button type="button" class="btn" data-zoom="out" aria-label="Zoom out">−</button>
         <button type="button" class="btn" data-zoom="fit">Fit</button>
@@ -43,6 +51,7 @@ const edges = nodes.flatMap((p) =>
             type="button"
             class:list={['node', { locked: n.locked, root: n === root }]}
             data-id={n.id}
+            data-search={n.search}
             style={`left:${n.x}px;top:${n.y}px;--c:${n.branchColor}`}
             aria-label={`${n.title}${n.locked ? ' (locked, coming soon)' : ''}`}
           >
@@ -56,7 +65,10 @@ const edges = nodes.flatMap((p) =>
         ))}
       </div>
     </div>
-
+    <div class="list-wrap" id="adv-listview" hidden>
+      <AdvListView root={root} />
+    </div>
+    <p class="hint below tree-only">Drag to pan · scroll or +/− to zoom · click any tile for details</p>
     </div>
 
     <!-- Phones: vertical list -->
@@ -260,11 +272,70 @@ const edges = nodes.flatMap((p) =>
     el.addEventListener('click', () => openPanel(el.dataset.id!, el)),
   );
 
+  // ---------- Search ----------
+  const section = document.querySelector('.adv') as HTMLElement;
+  const search = document.getElementById('adv-search') as HTMLInputElement;
+  const count = document.getElementById('adv-count')!;
+  const searchables = [...document.querySelectorAll<HTMLElement>('[data-search]')];
+  const treeNodes = [...document.querySelectorAll<HTMLElement>('.node[data-search]')];
+  function runSearch() {
+    const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    section.classList.toggle('searching', terms.length > 0);
+    let hits = 0;
+    for (const el of searchables) {
+      const hit = terms.length > 0 && terms.every((t) => el.dataset.search!.includes(t));
+      el.classList.toggle('match', hit);
+    }
+    hits = treeNodes.filter((el) => el.classList.contains('match')).length;
+    count.textContent = terms.length ? (hits ? `${hits} found` : 'No matches') : '';
+    if (terms.length && listMode) {
+      document.querySelector<HTMLElement>('.listview .card.match')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    if (hits && !listMode) {
+      // bring the first match into view
+      const first = treeNodes.find((el) => el.classList.contains('match'))!;
+      const vr = viewport.getBoundingClientRect(), r = first.getBoundingClientRect();
+      if (r.left < vr.left || r.right > vr.right || r.top < vr.top || r.bottom > vr.bottom) {
+        x += vr.left + vr.width / 2 - (r.left + r.width / 2);
+        y += vr.top + vr.height / 2 - (r.top + r.height / 2);
+        apply();
+      }
+    }
+  }
+  search.addEventListener('input', runSearch);
+  search.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { search.value = ''; runSearch(); }
+    if (e.key === 'Enter') {
+      const sel = listMode ? '.listview .card.match' : '.node.match';
+      const first = document.querySelector<HTMLElement>(sel);
+      if (first) openPanel(first.dataset.id!, first);
+    }
+  });
+
+  // ---------- Tree / list toggle (remembered in the URL as #list) ----------
+  const listWrap = document.getElementById('adv-listview')!;
+  let listMode = false;
+  function setView(mode: 'tree' | 'list') {
+    listMode = mode === 'list';
+    section.classList.toggle('list-mode', listMode);
+    listWrap.hidden = !listMode;
+    document.querySelectorAll<HTMLButtonElement>('.view-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
+    history.replaceState(null, '', listMode ? '#list' : location.pathname + location.search);
+    if (!listMode) requestAnimationFrame(() => { if (!fitted && viewport.clientWidth) { fit(); fitted = true; } });
+  }
+  document.querySelectorAll<HTMLButtonElement>('.view-btn').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view as 'tree' | 'list')));
+  document.querySelectorAll<HTMLElement>('.listview .card[data-id]').forEach((el) => {
+    el.tabIndex = 0;
+    el.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('a')) openPanel(el.dataset.id!, el); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') openPanel(el.dataset.id!, el); });
+  });
+
   // Fit on load, and again when the viewport first becomes visible (e.g. rotating a tablet).
   let fitted = false;
   new ResizeObserver(() => {
     if (!fitted && viewport.clientWidth) { fit(); fitted = true; }
   }).observe(viewport);
+  if (location.hash === '#list') setView('list');
 </script>
 
 <style>
@@ -278,9 +349,9 @@ const edges = nodes.flatMap((p) =>
     padding: 8px; background: #3b3b46; border: 4px solid #000;
     box-shadow: inset 4px 4px 0 #5a5a68, inset -4px -4px 0 #24242c, 10px 10px 0 rgba(0, 0, 0, 0.45);
   }
-  .titlebar { display: flex; align-items: center; gap: 1rem; padding: 2px 6px 10px; }
+  .titlebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding: 2px 6px 10px; }
   .titlebar .title { font-size: 1.5rem; color: var(--text); text-shadow: 3px 3px 0 #000; }
-  .titlebar .hint { flex: 1; font-size: 0.85rem; }
+  
   .viewport {
     position: relative; overflow: hidden; height: max(480px, calc(100vh - 230px));
     border: 4px solid #000; box-shadow: inset 0 0 0 4px #1a1a20;
@@ -320,19 +391,39 @@ const edges = nodes.flatMap((p) =>
   .node.locked > :global(svg) { filter: grayscale(1) brightness(0.45); }
   .lock-badge { position: absolute; right: -10px; bottom: -10px; line-height: 0; }
 
-  /* Name banner shown on hover / focus / selection */
+  /* Title and date under every tile, so the tree can be scanned without hovering */
   .label {
-    position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
-    display: none; flex-direction: column; gap: 2px; white-space: nowrap; text-align: left;
-    padding: 6px 10px; background: #1f3f78; border: 4px solid #000;
-    box-shadow: inset 4px 4px 0 #3563b0, inset -4px -4px 0 #142a52;
+    position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 1px; width: 176px; text-align: center;
+    padding: 3px 6px; background: rgba(10, 10, 14, 0.82); border: 2px solid #000;
     font-family: var(--font-pixel); color: #fff; pointer-events: none;
   }
-  .label-title { font-size: 1rem; text-shadow: 2px 2px 0 #000; }
-  .label-date { font-size: 0.8rem; color: #c9d6f2; }
+  .label-title { font-size: 0.95rem; line-height: 1.15; text-shadow: 2px 2px 0 #000; }
+  .label-date { font-size: 0.72rem; color: #c9c6d4; line-height: 1.2; }
   .label-date:empty { display: none; }
-  .node.locked .label { background: #2c2c34; box-shadow: inset 4px 4px 0 #44444e, inset -4px -4px 0 #1a1a1f; }
-  .node:hover .label, .node:focus-visible .label, .node.selected .label { display: flex; }
+  .node.locked .label-title { color: #b3b0be; }
+  .node:hover .label, .node:focus-visible .label, .node.selected .label { background: #1f3f78; border-color: #3563b0; }
+
+  /* Search: matches glow, everything else fades */
+  :global(.adv.searching) .node:not(.match) { opacity: 0.22; }
+  :global(.adv.searching) .edges { opacity: 0.3; }
+  .node.match { --mid: #7fd3ff; box-shadow: inset 4px 4px 0 #c8ecff, inset -4px -4px 0 #2b6c99, inset 0 0 0 8px var(--mid), inset 0 0 0 12px rgba(0, 0, 0, 0.5), 0 0 18px rgba(127, 211, 255, 0.8); }
+  :global(.adv.searching .listview [data-id]:not(.match)) { opacity: 0.3; }
+  :global(.listview .card.match) { box-shadow: inset 4px 0 0 #7fd3ff, 0 0 0 2px #7fd3ff; }
+
+  .search { flex: 1; display: flex; align-items: center; gap: 0.6rem; min-width: 220px; }
+  .search input {
+    flex: 1; max-width: 420px; padding: 0.45rem 0.7rem; font: inherit; font-size: 0.95rem; color: #fff;
+    background: #101015; border: 3px solid #000; box-shadow: inset 0 0 0 2px #55555f; outline: none;
+  }
+  .search input:focus { box-shadow: inset 0 0 0 2px var(--gold); }
+  .count { font-family: var(--font-pixel); font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+  .views { display: flex; gap: 0; }
+  .view-btn[aria-pressed='true'] { color: #1b1205; background: #c48a2a; text-shadow: none; box-shadow: inset 3px 3px 0 #f0c25e, inset -3px -3px 0 #7d5112; }
+  .hint.below { margin: 6px 4px 0; font-size: 0.85rem; }
+  .list-wrap { height: max(480px, calc(100vh - 230px)); border: 4px solid #000; background: var(--tex-bricks) 0 0 / 64px 64px; image-rendering: pixelated; }
+  .list-wrap[hidden] { display: none; }
+  :global(.adv.list-mode) .viewport, :global(.adv.list-mode) .tree-only { display: none !important; }
 
   /* ---------- Phone list ---------- */
   .adv-list { display: none; }
