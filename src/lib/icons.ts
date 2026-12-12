@@ -196,6 +196,7 @@ export const ICONS: Record<string, string[]> = {
   flag_ca: ['........', 'rrwwwwrr', 'rrwrrwrr', 'rrwrrwrr', 'rrwwwwrr', 'rrwwwwrr', 'rrwwwwrr', '........'],
   flag_cr: ['........', 'BBBBBBBB', 'wwwwwwww', 'rrrrrrrr', 'rrrrrrrr', 'wwwwwwww', 'BBBBBBBB', '........'],
   flag_fr: ['........', 'BBwwwwrr', 'BBwwwwrr', 'BBwwwwrr', 'BBwwwwrr', 'BBwwwwrr', 'BBwwwwrr', '........'],
+  phone: ['.kkkkkk.', '.kbbbbk.', '.kbwwbk.', '.kbbbbk.', '.kbwwbk.', '.kbbbbk.', '.kkwwkk.', '.kkkkkk.'],
   ball: ['..kkkk..', '.kwwwwk.', 'kwwkkwwk', 'kwkkkkwk', 'kwwkkwwk', 'kwwwwwwk', '.kwwwwk.', '..kkkk..'],
   pan: ['........', '........', '.kkkk...', 'kSwwSk..', 'kwyywkNN', 'kSwwSk..', '.kkkk...', '........'],
   trumpet: ['........', '..k.k...', '..y.y.yy', 'yyyyyyyy', '..oooooy', '......yy', '........', '........'],
