@@ -1,7 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import PixelIcon from '../components/PixelIcon.astro';
-import AdvList from '../components/AdvList.astro';
 import AdvListView from '../components/AdvListView.astro';
 import { loadTree, NODE_SIZE } from '../lib/advancements';
 
@@ -20,10 +19,9 @@ const edges = nodes.flatMap((p) =>
 <Base title="Advancements" description="A tree of milestones in research, projects, competitions and programs." fullBleed>
   <section class="adv">
     <h1 class="visually-hidden">Advancements</h1>
-    <p class="hint mobile-only">Tap any milestone to read about it.</p>
 
     <!-- Desktop: pan/zoom tree -->
-    <div class="window desktop-only">
+    <div class="window">
     <div class="titlebar">
       <span class="pixel title">Advancements</span>
       <div class="search">
@@ -70,11 +68,6 @@ const edges = nodes.flatMap((p) =>
     </div>
     <p class="hint below tree-only">Drag to pan · scroll or +/− to zoom · click any tile for details</p>
     </div>
-
-    <!-- Phones: vertical list -->
-    <nav class="adv-list" aria-label="Advancements list">
-      <AdvList nodes={[root]} />
-    </nav>
 
     <!-- Detail panel shared by both views -->
     <dialog id="adv-panel" class="panel pixel-box" aria-labelledby="panel-title">
@@ -315,12 +308,12 @@ const edges = nodes.flatMap((p) =>
   // ---------- Tree / list toggle (remembered in the URL as #list) ----------
   const listWrap = document.getElementById('adv-listview')!;
   let listMode = false;
-  function setView(mode: 'tree' | 'list') {
+  function setView(mode: 'tree' | 'list', remember = true) {
     listMode = mode === 'list';
     section.classList.toggle('list-mode', listMode);
     listWrap.hidden = !listMode;
     document.querySelectorAll<HTMLButtonElement>('.view-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
-    history.replaceState(null, '', listMode ? '#list' : location.pathname + location.search);
+    if (remember) history.replaceState(null, '', listMode ? '#list' : location.pathname + location.search);
     if (!listMode) requestAnimationFrame(() => { if (!fitted && viewport.clientWidth) { fit(); fitted = true; } });
   }
   document.querySelectorAll<HTMLButtonElement>('.view-btn').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view as 'tree' | 'list')));
@@ -335,7 +328,9 @@ const edges = nodes.flatMap((p) =>
   new ResizeObserver(() => {
     if (!fitted && viewport.clientWidth) { fit(); fitted = true; }
   }).observe(viewport);
+  // Phones open in the list (easier to read); the tree is one tap away.
   if (location.hash === '#list') setView('list');
+  else if (matchMedia('(max-width: 760px)').matches) setView('list', false);
 </script>
 
 <style>
@@ -425,30 +420,26 @@ const edges = nodes.flatMap((p) =>
   .list-wrap[hidden] { display: none; }
   :global(.adv.list-mode) .viewport, :global(.adv.list-mode) .tree-only { display: none !important; }
 
-  /* ---------- Phone list ---------- */
-  .adv-list { display: none; }
-  .adv-list :global(ul) { list-style: none; margin: 0; padding: 0; }
-  .adv-list :global(ul ul) { margin-left: 18px; padding-left: 14px; border-left: 4px solid var(--c); }
-  .adv-list :global(li) { margin: 0.5rem 0; }
-  .adv-list :global(.list-node) {
-    width: 100%; display: flex; align-items: center; gap: 0.75rem; text-align: left; cursor: pointer;
-    padding: 0.5rem; color: var(--text); font: inherit;
-    background: var(--panel); border: 4px solid var(--ink);
-    box-shadow: inset 4px 0 0 var(--c), inset -4px -4px 0 rgba(0, 0, 0, 0.3);
-  }
-  .adv-list :global(.list-node.locked) { background: #2f2c38; color: #9a95a8; box-shadow: inset 4px 0 0 #55525f; }
-  .adv-list :global(.list-node.selected) { outline: 4px solid var(--gold); }
-  .adv-list :global(.list-icon) { line-height: 0; padding: 4px; background: #4a4558; border: 4px solid var(--ink); }
-  .adv-list :global(.list-node.locked svg) { filter: grayscale(1) brightness(0.6); }
-  .adv-list :global(.list-text) { display: flex; flex-direction: column; line-height: 1.25; }
-  .adv-list :global(.list-title) { font-family: var(--font-pixel); font-size: 1.05rem; }
-  .adv-list :global(.list-date) { font-size: 0.85rem; color: var(--muted); }
 
-  .mobile-only { display: none; }
   @media (max-width: 760px) {
-    .viewport, .desktop-only { display: none !important; }
-    .adv-list { display: block; }
-    .mobile-only { display: inline; }
+    .adv { padding: 0.75rem 0.5rem 1rem; }
+    .window { padding: 4px; box-shadow: inset 3px 3px 0 #5a5a68, inset -3px -3px 0 #24242c; }
+    /* search + view toggle stay pinned while the page scrolls */
+    .titlebar { position: sticky; top: 0; z-index: 5; margin: -4px -4px 0; padding: 8px; background: #3b3b46; border-bottom: 3px solid #000; gap: 8px; }
+    .titlebar .title { display: none; }
+    .search { flex: 1 1 100%; }
+    .search input { width: 100%; font-size: 16px; }
+    .views { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .views .btn { justify-content: center; }
+    .controls .btn { min-width: 2.6rem; padding: 0.5em; }
+    .viewport { height: calc(100svh - 230px); min-height: 380px; }
+    .list-wrap { height: auto; border-width: 3px; }
+    .list-wrap :global(.listview) { height: auto; overflow: visible; padding: 0.75rem 0.6rem 1rem; }
+    .list-wrap :global(.card) { padding: 0.9rem 0.9rem; gap: 0.8rem; }
+    .list-wrap :global(.card-icon svg) { width: 28px; height: 28px; }
+    .list-wrap :global(.card-icon) { padding: 4px; }
+    .list-wrap :global(h3) { font-size: 1.2rem; }
+    .hint.below { display: none; }
   }
 
   /* ---------- Detail panel ---------- */

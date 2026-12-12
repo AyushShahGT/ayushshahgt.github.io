@@ -16,7 +16,7 @@ import { url } from '../lib/url';
       </div>
     </div>
     <a class="sheet" href={url('/resume.pdf')} target="_blank" rel="noopener" aria-label="Open the resume PDF">
-      <img src={url('/resume-preview.png')} width="1700" height="2200" alt={`Resume of ${site.name}`} />
+      <img src={url('/resume-preview.png')} width="1700" height="2200" loading="lazy" decoding="async" alt={`Resume of ${site.name}`} />
     </a>
   </div>
 </Base>
@@ -28,4 +28,4 @@ import { url } from '../lib/url';
   .actions { display: flex; gap: 0.6rem; }
   .sheet { display: block; border: 4px solid #000; box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.45); background: #fff; line-height: 0; }
   .sheet img { width: 100%; height: auto; }
-</style>
+ @media (max-width: 760px){ .bar{flex-direction:column;align-items:stretch;gap:.75rem} h1{font-size:1.6rem} .actions{flex-direction:column} .actions .btn{justify-content:center;font-size:1.15rem;padding:.9em 1em} .sheet{box-shadow:6px 6px 0 rgba(0,0,0,.45)} } </style>

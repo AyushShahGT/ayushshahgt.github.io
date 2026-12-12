@@ -22,14 +22,16 @@ const unlocked = nodes.filter((n) => !n.locked).length;
           <a class="mbtn" href={url('/about/')}>About</a>
           <a class="mbtn" href={url('/resume/')}>Resume</a>
         </div>
-        <div class="row">
-          <a class="mbtn" href={url('/resume.pdf')} download>Resume PDF</a>
-          <a class="mbtn" href={site.github}>GitHub</a>
-        </div>
+        <a class="mbtn" href={url('/resume.pdf')} download>Resume PDF</a>
       </nav>
+      <ul class="contact" aria-label="Contact">
+        <li><a href={`mailto:${site.email}`}>Email</a></li>
+        <li><a href={site.linkedin}>LinkedIn</a></li>
+        <li><a href={site.github}>GitHub</a></li>
+      </ul>
     </div>
     <p class="corner left pixel">{unlocked}/{nodes.length} advancements unlocked</p>
-    <p class="corner right pixel"><a href={`mailto:${site.email}`}>Contact</a> · © {new Date().getFullYear()} {site.name}</p>
+    <p class="corner right pixel">© {new Date().getFullYear()} {site.name}</p>
   </section>
 </Base>
 
@@ -63,9 +65,29 @@ const unlocked = nodes.filter((n) => !n.locked).length;
   }
   .mbtn:active { box-shadow: inset 3px 3px 0 #45454a, inset -3px -3px 0 #a9a9ae; }
 
+  .contact { list-style: none; margin: 1.1rem 0 0; padding: 0; display: flex; gap: 10px; width: min(400px, 100%); }
+  .contact li { flex: 1; }
+  .contact a {
+    display: block; text-align: center; padding: 0.45rem 0.5rem; text-decoration: none;
+    font-family: var(--font-pixel); font-size: 0.95rem; color: #fff; text-shadow: 2px 2px 0 #000;
+    background: rgba(10, 10, 14, 0.55); border: 2px solid rgba(255, 255, 255, 0.35);
+  }
+  .contact a:hover, .contact a:focus-visible { border-color: #fff; color: #fff6a0; background: rgba(40, 44, 80, 0.7); }
+
   .corner { position: absolute; bottom: 0.75rem; margin: 0; z-index: 1; color: #e6e6e6; text-shadow: 2px 2px 0 #000; font-size: 0.95rem; }
   .corner a { color: inherit; }
   .corner.right { font-family: var(--font-body); }
   .left { left: 1rem; }
   .right { right: 1rem; }
+
+  @media (max-width: 600px) {
+    .title-screen { place-items: center; padding: 0 1rem; height: 100svh; min-height: 600px; }
+    .center { width: 100%; margin-top: -2vh; }
+    .logo { font-size: clamp(2.6rem, 13vw, 3.6rem); }
+    .bio { margin: 1.1rem 0 1.6rem; font-size: 1.05rem; }
+    .menu, .contact { width: 100%; }
+    .row { grid-template-columns: 1fr; }
+    .mbtn { padding: 0.85rem 1rem; font-size: 1.2rem; }
+    .corner { font-size: 0.8rem; bottom: 0.6rem; }
+  }
 </style>

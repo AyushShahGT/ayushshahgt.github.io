@@ -69,22 +69,23 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-export function startPanorama(canvas: HTMLCanvasElement, base: string, reducedMotion: boolean) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+export function startPanorama(canvas: HTMLCanvasElement, base: string, reducedMotion: boolean, lite = false) {
+  // lite (phones): half-size faces, no antialiasing, 1x pixels and a coarser sphere.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite, powerPreference: lite ? 'low-power' : 'default' });
+  renderer.setPixelRatio(lite ? 1 : Math.min(window.devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 20);
   camera.rotation.order = 'YXZ';
 
   const tex = new THREE.CubeTextureLoader()
-    .setPath(base)
+    .setPath(lite ? `${base}sm/` : base)
     .load(['px.jpg', 'nx.jpg', 'py.jpg', 'ny.jpg', 'pz.jpg', 'nz.jpg'], () => render(performance.now()));
   // Raw sRGB in, raw sRGB out: the shader works on the screenshot colours directly.
   tex.colorSpace = THREE.NoColorSpace;
 
   const uniforms = { map: { value: tex }, time: { value: 0 }, motion: { value: reducedMotion ? 0 : 1 } };
   const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(10, 96, 64),
+    new THREE.SphereGeometry(10, lite ? 48 : 96, lite ? 32 : 64),
     new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: THREE.BackSide, depthWrite: false }),
   );
   scene.add(sky);

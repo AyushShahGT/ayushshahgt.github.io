@@ -15,11 +15,15 @@ const pageTitle = title ? `${title} · ${site.name}` : site.name;
 
 const path = Astro.url.pathname.replace(/\/$/, '');
 const nav = [
-  { href: url('/'), label: 'Home' },
-  { href: url('/advancements/'), label: 'Advancements' },
-  { href: url('/about/'), label: 'About' },
-  { href: url('/resume/'), label: 'Resume' },
+  { href: url('/'), label: 'Home', icon: 'house' },
+  { href: url('/advancements/'), label: 'Advancements', short: 'Advance', icon: 'trophy' },
+  { href: url('/about/'), label: 'About', icon: 'person' },
+  { href: url('/resume/'), label: 'Resume', icon: 'scroll' },
 ];
+// Absolute URLs for link previews (iMessage, LinkedIn, etc.).
+const siteUrl = Astro.site ?? new URL('https://example.github.io');
+const pageUrl = new URL(Astro.url.pathname, siteUrl).href;
+const ogImage = new URL(url('/og.jpg'), siteUrl).href;
 const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
 ---
 <!doctype html>
@@ -29,10 +33,24 @@ const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${site.name}: title screen of the personal site`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
     <style is:inline set:html={texCss}></style>
     <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
   </head>
-  <body>
+  <body class={bare ? '' : 'has-hotbar'}>
     <a class="visually-hidden" href="#main">Skip to content</a>
     {!bare && (
     <header class="site-header">
@@ -53,6 +71,16 @@ const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
     <main id="main" class={fullBleed ? 'full' : ''}>
       <slot />
     </main>
+    {!bare && (
+    <nav class="hotbar" aria-label="Main">
+      {nav.map((n) => (
+        <a href={n.href} aria-current={isCurrent(n.href) ? 'page' : undefined}>
+          <PixelIcon name={n.icon} size={24} />
+          <span>{n.short ?? n.label}</span>
+        </a>
+      ))}
+    </nav>
+    )}
     {!bare && (
     <footer class="site-footer">
       <div class="inner">
