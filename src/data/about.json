@@ -1,0 +1,32 @@
+{
+  "_help": "Everything on the About page comes from this file. Set placeholder to false once it's filled in, to hide the yellow notice. icon can be any name in src/lib/icons.ts. avatar is a path under public/ (e.g. /images/avatar.png) or empty for the pixel figure.",
+  "placeholder": true,
+  "avatar": "",
+  "class": "Mathematician",
+  "level": "[Year]",
+  "bio": "[Placeholder] Two or three sentences about you outside of work: where you're from, what you do for fun, what you're curious about lately.",
+  "stats": [
+    { "label": "Math", "value": 8 },
+    { "label": "Coding", "value": 7 },
+    { "label": "Trading", "value": 6 },
+    { "label": "Chess", "value": 6 },
+    { "label": "[Stat]", "value": 5 },
+    { "label": "[Stat]", "value": 4 }
+  ],
+  "currently": [
+    { "label": "Reading", "icon": "book", "value": "[Book title]" },
+    { "label": "Listening to", "icon": "note", "value": "[Album or artist]" },
+    { "label": "Playing", "icon": "gamepad", "value": "[Game]" },
+    { "label": "Building", "icon": "hammer", "value": "[Side project]" }
+  ],
+  "inventory": [
+    { "name": "[Hobby]", "category": "Hobby", "icon": "star", "note": "[One line about it]" },
+    { "name": "Chess", "category": "Hobby", "icon": "trophy", "note": "[Placeholder] Rated 1800. Favorite opening?" },
+    { "name": "[Favorite book]", "category": "Book", "icon": "book", "note": "[Why you like it]" },
+    { "name": "[Favorite artist]", "category": "Music", "icon": "note", "note": "[A song to start with]" },
+    { "name": "[Favorite food]", "category": "Food", "icon": "apple", "note": "[Where to get the best one]" },
+    { "name": "[Favorite game]", "category": "Game", "icon": "gamepad", "note": "[One line about it]" },
+    { "name": "[Something you love]", "category": "Other", "icon": "heart", "note": "[One line about it]" },
+    { "name": "[Place]", "category": "Place", "icon": "house", "note": "[Hometown or favorite city]" }
+  ]
+}

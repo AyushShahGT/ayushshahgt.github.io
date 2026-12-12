@@ -1,0 +1,183 @@
+---
+// About page, laid out like a game character sheet. All content lives in
+// src/data/about.json.
+import Base from '../layouts/Base.astro';
+import PixelIcon from '../components/PixelIcon.astro';
+import site from '../data/site.json';
+import about from '../data/about.json';
+import { url } from '../lib/url';
+
+const COLS = 9;
+const slots = Math.max(COLS * 3, Math.ceil(about.inventory.length / COLS) * COLS);
+const inventory = Array.from({ length: slots }, (_, i) => about.inventory[i] ?? null);
+const avatar = about.avatar ? url(about.avatar) : '';
+---
+<Base title="About" description={`About ${site.name}`}>
+  <div class="container">
+    {about.placeholder && (
+      <p class="notice">Placeholder content. Edit <code>src/data/about.json</code> to fill this page in.</p>
+    )}
+    <div class="window">
+      <div class="titlebar"><h1 class="title">Character</h1></div>
+      <div class="sheet">
+        <section class="col left" aria-label="Profile">
+          <div class="profile">
+            <div class="avatar slot-frame">
+              {avatar ? <img src={avatar} alt={site.name} /> : <PixelIcon name="person" size={112} />}
+            </div>
+            <div class="who">
+              <h2>{site.name}</h2>
+              <p class="cls">{about.class}</p>
+              <p class="lvl">{about.level}</p>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Bio</h3>
+            <p class="bio">{about.bio}</p>
+          </div>
+          <div class="panel">
+            <h3>Stats</h3>
+            <ul class="stats">
+              {about.stats.map((s) => (
+                <li>
+                  <span class="stat-label">{s.label}</span>
+                  <span class="bar" role="meter" aria-valuemin="0" aria-valuemax="10" aria-valuenow={s.value} aria-label={s.label}>
+                    {Array.from({ length: 10 }, (_, i) => <i class={i < s.value ? 'on' : ''} />)}
+                  </span>
+                  <span class="stat-val">{s.value}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section class="col right" aria-label="Interests">
+          <div class="panel">
+            <h3>Currently</h3>
+            <ul class="currently">
+              {about.currently.map((c) => (
+                <li>
+                  <span class="slot small"><PixelIcon name={c.icon} size={28} /></span>
+                  <span class="cur-label">{c.label}</span>
+                  <span class="cur-val">{c.value}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>Inventory</h3>
+            <div class="grid" role="list">
+              {inventory.map((it, i) => it ? (
+                <button class="slot item" role="listitem" type="button" data-i={i}
+                  data-name={it.name} data-cat={it.category} data-note={it.note} aria-label={`${it.category}: ${it.name}`}>
+                  <PixelIcon name={it.icon} size={36} />
+                  <span class="tip"><b>{it.name}</b><em>{it.category}</em></span>
+                </button>
+              ) : <span class="slot empty" role="listitem" aria-hidden="true" />)}
+            </div>
+            <div class="detail" aria-live="polite">
+              <p class="d-name">Pick an item</p>
+              <p class="d-cat"></p>
+              <p class="d-note">Hover or tap a slot to see what it is.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  const items = document.querySelectorAll<HTMLButtonElement>('.grid .item');
+  const name = document.querySelector('.d-name')!, cat = document.querySelector('.d-cat')!, note = document.querySelector('.d-note')!;
+  const show = (b: HTMLButtonElement) => {
+    items.forEach((x) => x.classList.toggle('sel', x === b));
+    name.textContent = b.dataset.name ?? '';
+    cat.textContent = b.dataset.cat ?? '';
+    note.textContent = b.dataset.note ?? '';
+  };
+  items.forEach((b) => {
+    b.addEventListener('click', () => show(b));
+    b.addEventListener('mouseenter', () => show(b));
+    b.addEventListener('focus', () => show(b));
+  });
+  if (items[0]) show(items[0]);
+</script>
+
+<style>
+  .container { max-width: 1100px; }
+  .notice {
+    margin: 0 0 1rem; padding: 0.6rem 0.9rem; border: 3px solid #000;
+    background: #3a3112; color: var(--gold); font-family: var(--font-pixel);
+  }
+  .notice code { color: #fff; }
+  .window {
+    padding: 8px; background: #3b3b46; border: 4px solid #000;
+    box-shadow: inset 4px 4px 0 #5a5a68, inset -4px -4px 0 #24242c, 10px 10px 0 rgba(0, 0, 0, 0.45);
+  }
+  .titlebar { padding: 2px 6px 10px; }
+  .title { margin: 0; font-size: 1.5rem; color: var(--text); text-shadow: 3px 3px 0 #000; }
+  .sheet { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 12px; }
+  .col { display: grid; gap: 12px; align-content: start; }
+
+  .panel, .profile {
+    background: #c6c6c6; color: #26262f; border: 4px solid #000;
+    box-shadow: inset 4px 4px 0 #fff, inset -4px -4px 0 #555;
+    padding: 14px 16px;
+  }
+  h3 { margin: 0 0 0.6rem; font-family: var(--font-pixel); font-size: 1.1rem; color: #3a3a46; text-shadow: none; }
+  .profile { display: flex; gap: 16px; align-items: center; }
+  .avatar {
+    width: 136px; height: 136px; flex: none; display: grid; place-items: center;
+    background: #8b8b8b; box-shadow: inset 4px 4px 0 #373737, inset -4px -4px 0 #fff;
+  }
+  .avatar img { width: 120px; height: 120px; object-fit: cover; }
+  .who h2 { margin: 0; font-size: 1.6rem; color: #26262f; text-shadow: none; }
+  .cls { margin: 0.3rem 0 0; font-family: var(--font-pixel); color: #2f6bbd; font-size: 1.1rem; }
+  .lvl { margin: 0.2rem 0 0; font-family: var(--font-pixel); color: #3c8f3a; }
+  .bio { margin: 0; line-height: 1.55; }
+
+  .stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .stats li { display: grid; grid-template-columns: 6.5rem 1fr 1.5rem; align-items: center; gap: 10px; font-family: var(--font-pixel); }
+  .bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+  .bar i { height: 14px; background: #8b8b8b; box-shadow: inset 2px 2px 0 #555; }
+  .bar i.on { background: #6fcf57; box-shadow: inset -2px -2px 0 #3c8f3a, inset 2px 2px 0 #a8f08a; }
+  .stat-val { text-align: right; }
+
+  .currently { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .currently li { display: grid; grid-template-columns: auto 8rem 1fr; align-items: center; gap: 12px; }
+  .cur-label { font-family: var(--font-pixel); color: #3a3a46; }
+  .cur-val { font-weight: 600; }
+
+  .slot {
+    display: grid; place-items: center; aspect-ratio: 1; background: #8b8b8b;
+    box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff;
+  }
+  .slot.small { width: 44px; }
+  .grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+  .item { position: relative; border: 0; padding: 0; cursor: pointer; font: inherit; }
+  .item:hover, .item.sel, .item:focus-visible { background: #a9a9a9; outline: none; }
+  .item.sel { box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff, 0 0 0 3px var(--gold); }
+  .tip {
+    position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+    display: none; white-space: nowrap; z-index: 2; padding: 4px 8px; text-align: left;
+    background: #1b0f2a; border: 2px solid #3b1f6b; outline: 2px solid #000; color: #fff;
+    font-family: var(--font-pixel); font-size: 0.9rem;
+  }
+  .tip b { display: block; font-weight: 400; }
+  .tip em { font-style: normal; color: #b483ff; font-size: 0.8rem; }
+  .item:hover .tip { display: block; }
+
+  .detail { margin-top: 12px; min-height: 5.2rem; padding: 10px 12px; background: #8b8b8b; box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff; color: #fff; }
+  .detail p { margin: 0; }
+  .d-name { font-family: var(--font-pixel); font-size: 1.1rem; text-shadow: 2px 2px 0 #3f3f3f; }
+  .d-cat { font-family: var(--font-pixel); color: #ecdcff; text-shadow: 2px 2px 0 #3f3f3f; font-size: 0.9rem; }
+  .d-note { margin-top: 0.3rem !important; color: #fff; text-shadow: 1px 1px 0 #3f3f3f; }
+
+  @media (max-width: 820px) {
+    .sheet { grid-template-columns: 1fr; }
+    .grid { gap: 3px; }
+    .currently li { grid-template-columns: auto 1fr; }
+    .cur-val { grid-column: 2; }
+  }
+</style>

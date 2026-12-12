@@ -18,7 +18,10 @@ const unlocked = nodes.filter((n) => !n.locked).length;
       <p class="bio">{site.bio}</p>
       <nav class="menu" aria-label="Main">
         <a class="mbtn" href={url('/advancements/')}>Advancements</a>
-        <a class="mbtn" href={url('/resume/')}>Resume</a>
+        <div class="row">
+          <a class="mbtn" href={url('/about/')}>About</a>
+          <a class="mbtn" href={url('/resume/')}>Resume</a>
+        </div>
         <div class="row">
           <a class="mbtn" href={url('/resume.pdf')} download>Resume PDF</a>
           <a class="mbtn" href={site.github}>GitHub</a>

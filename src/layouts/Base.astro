@@ -17,6 +17,7 @@ const path = Astro.url.pathname.replace(/\/$/, '');
 const nav = [
   { href: url('/'), label: 'Home' },
   { href: url('/advancements/'), label: 'Advancements' },
+  { href: url('/about/'), label: 'About' },
   { href: url('/resume/'), label: 'Resume' },
 ];
 const isCurrent = (href: string) => href.replace(/\/$/, '') === path;

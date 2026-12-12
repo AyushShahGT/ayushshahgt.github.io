@@ -23,6 +23,7 @@ npm run preview   # serves dist/ to check the production build
 | --- | --- |
 | Name, bio, email, GitHub and LinkedIn links | `src/data/site.json` |
 | Advancement nodes | `src/data/advancements.json` |
+| About page (bio, stats, currently, inventory) | `src/data/about.json` (set `placeholder` to false once filled in) |
 | Resume PDF | `public/resume.pdf` (replace the file and keep the same name) |
 | Resume page preview | `public/resume-preview.png`, page 1 of the PDF as an image. After replacing the PDF, regenerate it with `pdftoppm -png -r 200 -singlefile public/resume.pdf public/resume-preview` |
 | Images for nodes | `public/images/` |
