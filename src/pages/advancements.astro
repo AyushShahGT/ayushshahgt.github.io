@@ -120,7 +120,7 @@ const edges = nodes.flatMap((p) =>
     links.replaceChildren(...n.links.map((l) => {
       const li = document.createElement('li');
       const a = document.createElement('a');
-      a.href = l.url; a.textContent = l.label; a.className = 'btn';
+      a.href = l.url; a.textContent = l.label; a.className = 'btn'; a.target = '_blank'; a.rel = 'noopener';
       if (/^https?:/.test(l.url)) { a.target = '_blank'; a.rel = 'noopener'; }
       li.append(a);
       return li;

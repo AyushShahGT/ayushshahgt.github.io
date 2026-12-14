@@ -31,7 +31,7 @@ const groups = root.children.map((b) => ({ branch: b, items: b.children.flatMap(
             </div>
             {n.description && <p>{n.description}</p>}
             {n.links && n.links.length > 0 && (
-              <p class="card-links">{n.links.map((l) => <a href={l.url}>{l.label}</a>)}</p>
+              <p class="card-links">{n.links.map((l) => <a href={l.url} target="_blank" rel="noopener">{l.label}</a>)}</p>
             )}
           </div>
         </article>
