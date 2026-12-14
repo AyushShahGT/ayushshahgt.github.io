@@ -121,3 +121,11 @@ The home page panorama is made from your own screenshots. Every icon, frame and 
 - **Click sounds**, off by default. Visitors turn them on with the "Sound" toggle in the header (or the top-right corner on the home page). The sounds are generated in the browser, so there are no audio files.
 - **Advancement toasts** for site milestones: first visit, visiting every page, opening the resume PDF, and opening every trip on the About page. Progress is saved in the visitor's browser (localStorage).
 - **An easter egg:** type the Konami code (↑ ↑ ↓ ↓ ← → ← → B A), or tap the name on the home page 7 times.
+
+## Day and night
+
+The home panorama follows the visitor's local clock: blue sky by day, orange at dawn and dusk, and the original night scene after dark. `public/panorama/sky-*.png` are masks (white = sky) used to recolour the sky. Add `?time=day`, `?time=dusk` or `?time=night` to the home page URL to preview a time.
+
+## Visitor stats
+
+The site can count visitors with [GoatCounter](https://www.goatcounter.com) (free, no cookies). Create a site there, turn on "Allow adding visitor counts on your website" in its settings, and put its code (the part before `.goatcounter.com`) in `goatcounter` in `src/data/site.json`. The home page then shows the total next to the advancements count.

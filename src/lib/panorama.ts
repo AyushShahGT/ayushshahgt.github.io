@@ -1,6 +1,8 @@
 // Slowly spinning cube panorama (title-screen style) using three.js.
 // A small shader adds life to the still screenshots: grass and wheat sway in
-// the wind, stars twinkle, and torch-lit areas flicker.
+// the wind, stars twinkle, and torch-lit areas flicker. A day/night grade
+// follows the visitor's local clock: the night sky turns blue by day and
+// orange at dawn and dusk, and the scene brightens.
 import * as THREE from 'three';
 
 const vertexShader = /* glsl */ `
@@ -13,8 +15,11 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   uniform samplerCube map;
+  uniform samplerCube skyMap; // white where the sky is (public/panorama/sky-*.png)
   uniform float time;
   uniform float motion;
+  uniform float daylight; // 0 = night, 1 = full day
+  uniform float dusk;     // 0..1, strongest at sunrise and sunset
   varying vec3 vDir;
 
   // three.js mirrors x when sampling cube maps as backgrounds; do the same.
@@ -56,7 +61,7 @@ const fragmentShader = /* glsl */ `
       float star = smoothstep(0.12, 0.3, lum(c) - around);
       float h = hash(floor(d * 300.0));
       float tw = 0.55 + 0.45 * sin(time * (1.5 + h * 3.0) + h * 40.0);
-      c = mix(c, c * mix(1.0, tw, motion), star);
+      c = mix(c, c * mix(1.0, tw, motion), star * (1.0 - daylight));
     }
 
     // --- flickering torchlight: warm, orange, bright pixels ---
@@ -65,9 +70,38 @@ const fragmentShader = /* glsl */ `
     float fl = 1.0 + motion * 0.09 * (sin(time * 9.0 + h2 * 20.0) * sin(time * 5.3 + h2 * 7.0) + 0.5 * sin(time * 17.0 + h2 * 3.0));
     c *= mix(1.0, fl, warm);
 
-    gl_FragColor = vec4(c, 1.0);
+    // --- day / night grade ---
+    vec3 base = c;
+    float skyM = textureCube(skyMap, vec3(-d.x, d.y, d.z)).r;
+    float up = clamp(d.y, 0.0, 1.0);
+    vec3 daySky = mix(vec3(0.72, 0.85, 1.0), vec3(0.38, 0.6, 0.98), pow(up, 0.6));
+    vec3 duskSky = mix(vec3(1.0, 0.6, 0.35), vec3(0.3, 0.32, 0.62), pow(up, 0.5));
+    vec3 sky = mix(daySky, duskSky, clamp(dusk / max(daylight, 0.15), 0.0, 1.0));
+    sky *= 0.88 + min(lum(base), 0.14) * 1.6; // keep a hint of the clouds, not the stars
+    float lift = daylight * 2.3 + dusk * 0.6;                    // brighten the dark scene
+    vec3 lit = base * (1.0 + lift) + vec3(0.04, 0.04, 0.035) * daylight;
+    lit *= mix(vec3(1.0), vec3(1.1, 1.02, 0.86), daylight);       // undo the night's blue cast
+    lit = mix(lit, lit * vec3(1.12, 0.95, 0.82), dusk);          // warm cast at dawn and dusk
+    vec3 graded = mix(lit, sky, skyM * max(daylight, dusk * 0.85));
+    c = mix(base, graded, max(daylight, dusk));
+    gl_FragColor = vec4(min(c, vec3(1.0)), 1.0);
   }
 `;
+
+// How light it is at the visitor's local time. Pass ?time=day|dusk|night to preview.
+export function timeOfDay(now = new Date()) {
+  const forced = new URLSearchParams(location.search).get('time');
+  if (forced === 'day') return { daylight: 1, dusk: 0, phase: 'day' };
+  if (forced === 'dusk') return { daylight: 0.45, dusk: 1, phase: 'dusk' };
+  if (forced === 'night') return { daylight: 0, dusk: 0, phase: 'night' };
+  const h = now.getHours() + now.getMinutes() / 60;
+  const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const bump = (c: number, w: number) => Math.max(0, 1 - Math.abs(h - c) / w);
+  const daylight = ss(5.5, 8, h) - ss(17, 19.5, h);
+  const dusk = Math.max(bump(6.75, 1.25), bump(18.25, 1.25));
+  const phase = dusk > 0.5 ? 'dusk' : daylight > 0.5 ? 'day' : 'night';
+  return { daylight, dusk, phase };
+}
 
 export function startPanorama(canvas: HTMLCanvasElement, base: string, reducedMotion: boolean, lite = false) {
   // lite (phones): half-size faces, no antialiasing, 1x pixels and a coarser sphere.
@@ -80,10 +114,21 @@ export function startPanorama(canvas: HTMLCanvasElement, base: string, reducedMo
   const tex = new THREE.CubeTextureLoader()
     .setPath(lite ? `${base}sm/` : base)
     .load(['px.jpg', 'nx.jpg', 'py.jpg', 'ny.jpg', 'pz.jpg', 'nz.jpg'], () => render(performance.now()));
+  const skyTex = new THREE.CubeTextureLoader()
+    .setPath(base)
+    .load(['sky-px.png', 'sky-nx.png', 'sky-py.png', 'sky-ny.png', 'sky-pz.png', 'sky-nz.png']);
+  skyTex.colorSpace = THREE.NoColorSpace;
   // Raw sRGB in, raw sRGB out: the shader works on the screenshot colours directly.
   tex.colorSpace = THREE.NoColorSpace;
 
-  const uniforms = { map: { value: tex }, time: { value: 0 }, motion: { value: reducedMotion ? 0 : 1 } };
+  const tod = timeOfDay();
+  const uniforms = {
+    map: { value: tex }, skyMap: { value: skyTex }, time: { value: 0 }, motion: { value: reducedMotion ? 0 : 1 },
+    daylight: { value: tod.daylight }, dusk: { value: tod.dusk },
+  };
+  canvas.closest('.pano-wrap')?.setAttribute('data-phase', tod.phase);
+  // Re-check the clock every minute so the light shifts if the page stays open.
+  setInterval(() => { const t = timeOfDay(); uniforms.daylight.value = t.daylight; uniforms.dusk.value = t.dusk; canvas.closest('.pano-wrap')?.setAttribute('data-phase', t.phase); }, 60_000);
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(10, lite ? 48 : 96, lite ? 32 : 64),
     new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: THREE.BackSide, depthWrite: false }),

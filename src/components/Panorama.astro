@@ -49,4 +49,7 @@ const base = url('/panorama/');
     47% { opacity: 0.8; } 58% { opacity: 1; } 71% { opacity: 0.7; } 84% { opacity: 0.92; }
   }
   @media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
+  /* Daytime: no torch glow, lighter vignette. */
+  .pano-wrap[data-phase='day'] .glow { display: none; }
+  .pano-wrap[data-phase='day'] .vignette { opacity: 0.55; }
 </style>

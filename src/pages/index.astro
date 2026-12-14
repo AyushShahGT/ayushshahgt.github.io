@@ -30,10 +30,24 @@ const unlocked = nodes.filter((n) => !n.locked).length;
         <li><a href={site.github}>GitHub</a></li>
       </ul>
     </div>
-    <p class="corner left pixel">{unlocked}/{nodes.length} advancements unlocked</p>
+    <p class="corner left pixel">
+      {unlocked}/{nodes.length} advancements unlocked
+      {site.goatcounter && <span class="visitors" data-gc={site.goatcounter} hidden> · <span class="visitor-count"></span> visitors</span>}
+    </p>
     <p class="corner right pixel">© {new Date().getFullYear()} {site.name}</p>
   </section>
 </Base>
+
+<script>
+  // Visitor count from GoatCounter (set "goatcounter" in src/data/site.json).
+  const el = document.querySelector<HTMLElement>('.visitors');
+  if (el) {
+    fetch(`https://${el.dataset.gc}.goatcounter.com/counter/TOTAL.json`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((j: { count: string }) => { el.querySelector('.visitor-count')!.textContent = j.count; el.hidden = false; })
+      .catch(() => {});
+  }
+</script>
 
 <style>
   .title-screen { position: relative; height: 100vh; min-height: 560px; overflow: hidden; display: grid; place-items: center start; padding-left: max(1.5rem, 7vw); }
@@ -89,5 +103,6 @@ const unlocked = nodes.filter((n) => !n.locked).length;
     .row { grid-template-columns: 1fr; }
     .mbtn { padding: 0.85rem 1rem; font-size: 1.2rem; }
     .corner { font-size: 0.8rem; bottom: 0.6rem; }
+    .corner.left { bottom: 1.9rem; }
   }
 </style>

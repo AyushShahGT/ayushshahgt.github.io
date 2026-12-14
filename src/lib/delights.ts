@@ -88,22 +88,7 @@ addEventListener('delight:seen', (e) => {
 // ---------- easter egg: the Konami code, or tap your name on the home page 7 times ----------
 function secret() {
   earn('secret', 'Secret Found: you know the code', 'star');
-  if (reduced) return;
-  const layer = document.createElement('div');
-  layer.className = 'starburst'; layer.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 36; i++) {
-    const s = document.createElement('span');
-    const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 45;
-    s.style.setProperty('--dx', `${Math.cos(a) * d}vmax`);
-    s.style.setProperty('--dy', `${Math.sin(a) * d}vmax`);
-    s.style.setProperty('--r', `${Math.round(Math.random() * 720 - 360)}deg`);
-    s.style.animationDelay = `${Math.random() * 0.25}s`;
-    s.innerHTML = svg(['star', 'coin', 'trophy', 'heart'][i % 4], 20 + Math.round(Math.random() * 3) * 8);
-    layer.append(s);
-  }
-  document.body.append(layer);
   if (soundOn()) [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.14, 'square', 0.04));
-  setTimeout(() => layer.remove(), 2200);
 }
 const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 let pos = 0;

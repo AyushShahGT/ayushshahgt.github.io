@@ -49,6 +49,9 @@ const isCurrent = (href: string) => href.replace(/\/$/, '') === path;
     <meta name="twitter:image" content={ogImage} />
     <style is:inline set:html={texCss}></style>
     <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
+    {site.goatcounter && (
+      <script is:inline async data-goatcounter={`https://${site.goatcounter}.goatcounter.com/count`} src="https://gc.zgo.at/count.js"></script>
+    )}
   </head>
   <body class={bare ? '' : 'has-hotbar'} data-base={url('/')}>
     <a class="visually-hidden" href="#main">Skip to content</a>
