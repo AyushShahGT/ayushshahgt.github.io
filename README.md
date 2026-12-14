@@ -124,7 +124,7 @@ The home page panorama is made from your own screenshots. Every icon, frame and 
 
 ## Aurora
 
-The home panorama draws a faint aurora in the night sky. `public/panorama/sky-*.png` are masks (white = sky) that keep it off the buildings and ground; regenerate them if you change the panorama screenshots.
+The home panorama draws a faint aurora, an occasional shooting star (every 9 to 17 seconds) and fireflies over the wheat. `public/panorama/sky-*.png` are masks (white = sky) that keep it off the buildings and ground; regenerate them if you change the panorama screenshots.
 
 ## Visitor stats
 

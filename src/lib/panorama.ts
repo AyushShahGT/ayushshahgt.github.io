@@ -14,6 +14,7 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   uniform samplerCube map;
+  uniform vec4 meteor;        // start azimuth, start elevation, progress 0..1 (or <0 when idle), heading
   uniform samplerCube skyMap; // white where the sky is (public/panorama/sky-*.png)
   uniform float time;
   uniform float motion;
@@ -76,11 +77,27 @@ const fragmentShader = /* glsl */ `
       float center = 0.3 + 0.07 * wave;
       float h = d.y - center;
       float band = exp(-h * h / (h < 0.0 ? 0.0016 : 0.012));   // sharp lower edge, soft top
-      float rays = 0.55 + 0.45 * sin(az * 70.0 + 3.0 * sin(az * 5.0 + t * 0.25) + t * 0.3);
+      float rays = 0.7 + 0.18 * sin(az * 41.0 + 2.0 * sin(az * 5.0 + t * 0.25) + t * 0.3) + 0.12 * sin(az * 97.0 - t * 0.21);
       float fade = 0.6 + 0.4 * sin(t * 0.17 + az * 2.0);
       vec3 col = mix(vec3(0.15, 1.0, 0.55), vec3(0.55, 0.3, 1.0), smoothstep(0.0, 0.16, h));
       float side = smoothstep(-0.2, 0.6, sin(az + 3.14159));    // strongest toward the north, where the view starts
-      c += col * band * rays * fade * side * skyM * 0.42;
+      c += col * band * rays * fade * side * skyM * 0.36;
+
+      // --- shooting star: a short bright streak that crosses now and then ---
+      if (meteor.z >= 0.0) {
+        float daz = mod(az - meteor.x + 3.14159, 6.28318) - 3.14159;
+        vec2 p = vec2(daz * cos(d.y), d.y - meteor.y);
+        vec2 dir = vec2(cos(meteor.w), sin(meteor.w));
+        float travel = 0.5, len = 0.12;
+        vec2 head = dir * travel * meteor.z;
+        float along = dot(p - head, -dir);                  // 0 at the head, grows along the tail
+        float across = abs(dot(p - head, vec2(-dir.y, dir.x)));
+        float tail = (1.0 - smoothstep(0.0, len, along)) * step(0.0, along + 0.002);
+        float life = sin(3.14159 * meteor.z);                // fade in and out
+        float w = 0.0045 * (1.0 - 0.6 * smoothstep(0.0, len, along)); // thinner toward the end of the tail
+        float streak = tail * (1.0 - smoothstep(0.0, w, across)) * life;
+        c += vec3(0.85, 0.92, 1.0) * streak * skyM * 2.2;
+      }
     }
     gl_FragColor = vec4(min(c, vec3(1.0)), 1.0);
   }
@@ -105,7 +122,7 @@ export function startPanorama(canvas: HTMLCanvasElement, base: string, reducedMo
   tex.colorSpace = THREE.NoColorSpace;
 
   const uniforms = {
-    map: { value: tex }, skyMap: { value: skyTex }, time: { value: 0 }, motion: { value: reducedMotion ? 0 : 1 },
+    map: { value: tex }, skyMap: { value: skyTex }, meteor: { value: new THREE.Vector4(0, 0, -1, 0) }, time: { value: 0 }, motion: { value: reducedMotion ? 0 : 1 },
   };
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(10, lite ? 48 : 96, lite ? 32 : 64),
@@ -130,8 +147,21 @@ export function startPanorama(canvas: HTMLCanvasElement, base: string, reducedMo
     const spin = reducedMotion ? 0 : t;
     camera.rotation.y = START - spin * 0.04;                 // slow turn, about 2.6 minutes per circle
     camera.rotation.x = 0.06 + Math.sin(spin * 0.15) * 0.03; // look slightly up, with a gentle sway
+    // A shooting star every 9-17 s, starting a little ahead of where the camera looks.
+    if (!reducedMotion) {
+      if (t >= nextMeteor) {
+        const viewAz = Math.atan2(-Math.cos(camera.rotation.y), -Math.sin(camera.rotation.y));
+        meteorStart = t;
+        const tilt = 0.35 + Math.random() * 0.5;                      // falling at a slant, left or right
+        uniforms.meteor.value.set(viewAz + (Math.random() - 0.5) * 1.4, 0.38 + Math.random() * 0.16, 0, Math.random() < 0.5 ? -tilt : tilt - Math.PI);
+        nextMeteor = t + 9 + Math.random() * 8;
+      }
+      const prog = (t - meteorStart) / 0.9;
+      uniforms.meteor.value.z = prog >= 0 && prog <= 1 ? prog : -1;
+    }
     renderer.render(scene, camera);
   };
+  let nextMeteor = 4, meteorStart = -10;
 
   let running = true;
   const loop = (now: number) => { render(now); if (running) requestAnimationFrame(loop); };
